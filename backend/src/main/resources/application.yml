@@ -121,6 +121,26 @@ sl:
         limit: 60
         window: PT1S
         dimension: IP
+      order:
+        path: /api/v1/orders
+        limit: 5
+        window: PT1M
+        dimension: USER
+
+# T12：支付渠道（Q-04：三适配器同时注册，按 enabled 启用）
+payment:
+  channels:
+    virtual:
+      enabled: true
+      allow-insecure-callback: true
+    alipay:
+      enabled: false
+      gateway-url: https://openapi-sandbox.dl.alipaydev.com/gateway.do
+      secret: ${PAYMENT_ALIPAY_SECRET:dev-alipay-secret-0123456789abcdef}
+    wechat:
+      enabled: false
+      gateway-url: https://api.mch.weixin.qq.com/sandboxnew
+      secret: ${PAYMENT_WECHAT_SECRET:dev-wechat-secret-0123456789abcdef}
 
 # T05：短码（BR-03 / BR-05 / API §1.6）
 shortlink:

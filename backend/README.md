@@ -99,6 +99,14 @@ curl -s -H "Authorization: Bearer <accessToken>" http://localhost:8080/api/v1/us
 - 点击事件投递 RabbitMQ（有界队列 + 独立线程，失败丢弃计数，死信队列 `test.shortlink.click.dlq` 按前缀区分）。
 - T10 消费者：批量 50 条、eventId 去重（TTL 1h）、`click_count` 累加 + `link_click_daily` UPSERT；复用 reset 前的事件丢弃，日期按事件时间归日。
 
+## 会员与支付（T11/T12）
+
+- `GET /api/v1/plans`：月付 19.90 / 年付 199.00。
+- `POST /api/v1/orders`：下单（同套餐未超时 PENDING 返回原单）；`payParams` 按渠道返回。
+- `GET /api/v1/orders` / `GET /api/v1/orders/{orderNo}`：订单列表与详情（超时惰性置 TIMEOUT）。
+- `POST /api/v1/payment/callback/{provider}`：virtual / alipay / wechat；同通知重投不重复发放，不同通知命中已支付订单落 DUPLICATE。
+- 30 分钟未支付订单由每分钟任务关闭；渠道配置 `payment.channels.*.enabled`。
+
 ## 约定（详见 docs/development/01.任务拆分与开发顺序.md §3）
 
 - 统一响应：`{code,message,data,traceId}`，成功 `code=0`；错误码见 `common/error/ErrorCode`。
