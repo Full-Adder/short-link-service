@@ -49,6 +49,11 @@ sl:
         limit: 1000
         window: PT1S
         dimension: IP
+      order:
+        path: /api/v1/orders
+        limit: 1000
+        window: PT1M
+        dimension: USER
 
 logging:
   level:
