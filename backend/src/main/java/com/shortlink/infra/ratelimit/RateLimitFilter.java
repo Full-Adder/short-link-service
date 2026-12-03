@@ -33,7 +33,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         Map.Entry<String, RateLimitProperties.Rule> entry = properties.entryFor(request.getRequestURI());
-        if (entry != null) {
+        if (entry != null && "IP".equalsIgnoreCase(entry.getValue().getDimension())) {
             RateLimitProperties.Rule rule = entry.getValue();
             String key = RedisKeys.rateLimit(entry.getKey(), request.getRemoteAddr());
             if (!rateLimitService.tryAcquire(key, rule.getLimit(), rule.getWindow())) {
