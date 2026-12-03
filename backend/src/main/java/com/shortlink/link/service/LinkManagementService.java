@@ -90,7 +90,7 @@ public class LinkManagementService {
 
         Page<ShortLink> result = shortLinkMapper.selectPage(new Page<>(page, size), wrapper);
         List<LinkVO> list = result.getRecords().stream()
-                .map(link -> LinkVO.from(link, shortDomain, statusResolver.resolve(link, vip)))
+                .map(link -> LinkVO.from(link, shortDomain, statusResolver.resolve(link, vip), now, vip))
                 .toList();
         return PageResponse.of(result.getCurrent(), result.getSize(), result.getTotal(), list);
     }
@@ -105,7 +105,7 @@ public class LinkManagementService {
         if ("DELETED".equals(status)) {
             throw new BizException(ErrorCode.LINK_DELETED);
         }
-        return LinkVO.from(link, shortDomain, status);
+        return LinkVO.from(link, shortDomain, status, LocalDateTime.now(clock), vip);
     }
 
     @Transactional
@@ -140,7 +140,8 @@ public class LinkManagementService {
 
         ShortLink updated = shortLinkMapper.selectById(linkId);
         linkCacheService.invalidate(userId, updated.getCode());
-        return LinkVO.from(updated, shortDomain, statusResolver.resolve(updated, vip));
+        return LinkVO.from(updated, shortDomain, statusResolver.resolve(updated, vip),
+                LocalDateTime.now(clock), vip);
     }
 
     @Transactional

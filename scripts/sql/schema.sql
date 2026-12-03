@@ -65,6 +65,8 @@ CREATE TABLE IF NOT EXISTS `short_links` (
   `target_url`   VARCHAR(2048)   NOT NULL                COMMENT '目标地址，仅 http/https',
   `remark`       VARCHAR(50)     DEFAULT NULL            COMMENT '备注',
   `expires_at`   DATETIME        DEFAULT NULL            COMMENT '到期时间；NULL 表示永久（需保持 VIP）',
+  `expiry_type`  VARCHAR(20)     NOT NULL DEFAULT '1M'   COMMENT '有效期档位：7D / 1M / 3M / PERMANENT',
+  `code_type`    VARCHAR(20)     NOT NULL DEFAULT 'RANDOM' COMMENT '短码类型：RANDOM / CUSTOM（转永久仅随机码）',
   `status`       VARCHAR(20)     NOT NULL DEFAULT 'ACTIVE' COMMENT '状态：ACTIVE / PAUSED / DELETED（已过期由时间派生）',
   `renew_count`  TINYINT UNSIGNED NOT NULL DEFAULT 0     COMMENT '已续期次数',
   `click_count`  BIGINT UNSIGNED NOT NULL DEFAULT 0      COMMENT '累计点击次数',
@@ -75,7 +77,9 @@ CREATE TABLE IF NOT EXISTS `short_links` (
   UNIQUE KEY `uk_short_links_code` (`code`),
   KEY `idx_short_links_user_status_created` (`user_id`, `status`, `created_at`),
   KEY `idx_short_links_user_status_expires` (`user_id`, `status`, `expires_at`),
-  CONSTRAINT `ck_short_links_status` CHECK (`status` IN ('ACTIVE','PAUSED','DELETED'))
+  CONSTRAINT `ck_short_links_status` CHECK (`status` IN ('ACTIVE','PAUSED','DELETED')),
+  CONSTRAINT `ck_short_links_expiry_type` CHECK (`expiry_type` IN ('7D','1M','3M','PERMANENT')),
+  CONSTRAINT `ck_short_links_code_type` CHECK (`code_type` IN ('RANDOM','CUSTOM'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='短链';
 
 -- ------------------------------------------------------------

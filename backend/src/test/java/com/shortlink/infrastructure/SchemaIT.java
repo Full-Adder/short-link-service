@@ -12,7 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 /**
- * T02 验收：Flyway 基线 7 张表 / 78 字段、短码大小写敏感、Redis 连通与测试库隔离。
+ * T02 验收：Flyway 基线 7 张表 / 80 字段、短码大小写敏感、Redis 连通与测试库隔离。
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -43,7 +43,7 @@ class SchemaIT {
                 "SELECT COUNT(*) FROM information_schema.columns "
                         + "WHERE table_schema = DATABASE() AND table_name <> 'flyway_schema_history'",
                 Integer.class);
-        assertThat(columns).isEqualTo(78);
+        assertThat(columns).isEqualTo(80);
     }
 
     @Test

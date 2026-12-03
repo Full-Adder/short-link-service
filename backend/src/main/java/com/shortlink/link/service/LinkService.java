@@ -95,6 +95,10 @@ public class LinkService {
         ShortLink saved;
 
         if (pool.used() >= pool.capacity()) {
+            if (customCode != null) {
+                // 复用会保留旧短码，无法满足「指定自定义码」的意图
+                throw new BizException(ErrorCode.POOL_FULL);
+            }
             ShortLink candidate = poolService.findReuseCandidate(userId);
             if (candidate == null) {
                 throw new BizException(ErrorCode.POOL_FULL);
@@ -102,43 +106,50 @@ public class LinkService {
             reused = true;
             reusedCode = candidate.getCode();
             notice = String.format(REUSE_NOTICE, reusedCode);
-            saved = reuseSlot(candidate, targetUrl, request.remark(), expiresAt);
+            saved = reuseSlot(candidate, targetUrl, request.remark(), expiresAt, expiry);
         } else {
             saved = customCode == null
-                    ? createWithRandomCode(userId, targetUrl, request.remark(), expiresAt)
-                    : createWithCustomCode(userId, customCode, targetUrl, request.remark(), expiresAt);
+                    ? createWithRandomCode(userId, targetUrl, request.remark(), expiresAt, expiry)
+                    : createWithCustomCode(userId, customCode, targetUrl, request.remark(), expiresAt, expiry);
         }
 
         afterWrite(userId, saved);
         ShortLink persisted = shortLinkMapper.selectById(saved.getId());
-        return new CreateLinkResponse(LinkVO.from(persisted, shortDomain), reused, reusedCode, notice, false);
+        return new CreateLinkResponse(
+                LinkVO.from(persisted, shortDomain, persisted.getStatus(), LocalDateTime.now(clock), pool.vip()),
+                reused, reusedCode, notice, false);
     }
 
     public QuotaResponse quota(long userId) {
         return poolService.quota(userId);
     }
 
-    private ShortLink createWithRandomCode(long userId, String targetUrl, String remark, LocalDateTime expiresAt) {
-        return shortCodeService.allocateRandom(code -> insertNew(userId, code, targetUrl, remark, expiresAt));
+    private ShortLink createWithRandomCode(long userId, String targetUrl, String remark,
+                                           LocalDateTime expiresAt, String expiryType) {
+        return shortCodeService.allocateRandom(
+                code -> insertNew(userId, code, targetUrl, remark, expiresAt, expiryType, "RANDOM"));
     }
 
     private ShortLink createWithCustomCode(long userId, String code, String targetUrl, String remark,
-                                           LocalDateTime expiresAt) {
+                                           LocalDateTime expiresAt, String expiryType) {
         try {
-            return insertNew(userId, code, targetUrl, remark, expiresAt);
+            return insertNew(userId, code, targetUrl, remark, expiresAt, expiryType, "CUSTOM");
         } catch (DuplicateKeyException ex) {
             // 自定义短码冲突不重试（D1）：替用户换码违背意图
             throw new BizException(ErrorCode.CODE_TAKEN);
         }
     }
 
-    private ShortLink insertNew(long userId, String code, String targetUrl, String remark, LocalDateTime expiresAt) {
+    private ShortLink insertNew(long userId, String code, String targetUrl, String remark,
+                                LocalDateTime expiresAt, String expiryType, String codeType) {
         ShortLink link = new ShortLink();
         link.setUserId(userId);
         link.setCode(code);
         link.setTargetUrl(targetUrl);
         link.setRemark(remark);
         link.setExpiresAt(expiresAt);
+        link.setExpiryType(expiryType);
+        link.setCodeType(codeType);
         link.setStatus("ACTIVE");
         link.setRenewCount(0);
         link.setClickCount(0L);
@@ -146,10 +157,12 @@ public class LinkService {
         return link;
     }
 
-    private ShortLink reuseSlot(ShortLink candidate, String targetUrl, String remark, LocalDateTime expiresAt) {
+    private ShortLink reuseSlot(ShortLink candidate, String targetUrl, String remark,
+                                LocalDateTime expiresAt, String expiryType) {
         candidate.setTargetUrl(targetUrl);
         candidate.setRemark(remark);
         candidate.setExpiresAt(expiresAt);
+        candidate.setExpiryType(expiryType);
         candidate.setStatus("ACTIVE");
         candidate.setRenewCount(0);
         candidate.setClickCount(0L);
@@ -159,6 +172,7 @@ public class LinkService {
                 .set(ShortLink::getTargetUrl, targetUrl)
                 .set(ShortLink::getRemark, remark)
                 .set(ShortLink::getExpiresAt, expiresAt)
+                .set(ShortLink::getExpiryType, expiryType)
                 .set(ShortLink::getStatus, "ACTIVE")
                 .set(ShortLink::getRenewCount, 0)
                 .set(ShortLink::getClickCount, 0L)
@@ -198,7 +212,9 @@ public class LinkService {
             if (link == null || !link.getUserId().equals(userId) || "DELETED".equals(link.getStatus())) {
                 return null;
             }
-            return new CreateLinkResponse(LinkVO.from(link, shortDomain), false, null, null, true);
+            return new CreateLinkResponse(
+                    LinkVO.from(link, shortDomain, link.getStatus(), LocalDateTime.now(clock),
+                            poolService.isVip(userId)), false, null, null, true);
         } catch (Exception ex) {
             log.warn("5 秒去重缓存不可用，按新建处理: {}", ex.getMessage());
             return null;
