@@ -12,3 +12,6 @@ backend/target/
 .idea/
 *.iml
 .vscode/
+
+# 本地开发中间件数据（沙箱内运行）
+.local/
