@@ -107,6 +107,12 @@ curl -s -H "Authorization: Bearer <accessToken>" http://localhost:8080/api/v1/us
 - `POST /api/v1/payment/callback/{provider}`：virtual / alipay / wechat；同通知重投不重复发放，不同通知命中已支付订单落 DUPLICATE。
 - 30 分钟未支付订单由每分钟任务关闭；渠道配置 `payment.channels.*.enabled`。
 
+## 管理端（T13）
+
+- `POST /api/v1/admin/auth/login`：管理员登录，access token `aud=admin`；刷新 / 登出复用 `/auth/refresh`、`/auth/logout`。
+- `GET /api/v1/admin/users`、`/users/{id}`、`POST /users/{id}/vip|ban|unban`：检索、详情、只延长 VIP、封禁解封（均写审计）。
+- `GET /api/v1/admin/orders`、`/links`、`/overview`、`/links/{id}/click-trend`：只读查询，趋势缺日补 0。
+
 ## 约定（详见 docs/development/01.任务拆分与开发顺序.md §3）
 
 - 统一响应：`{code,message,data,traceId}`，成功 `code=0`；错误码见 `common/error/ErrorCode`。
