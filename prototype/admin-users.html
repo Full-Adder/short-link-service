@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>用户管理 · 管理后台</title>
+<script>
+  /* 首屏主题：必须早于样式表执行，避免深色模式闪白 */
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search).get('theme');
+      var t = (q === 'dark' || q === 'light') ? q : localStorage.getItem('sl-theme');
+      if (t !== 'dark' && t !== 'light') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.style.colorScheme = t;
+    } catch (e) { /* 忽略隐私模式限制 */ }
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><span class="logo logo-admin" data-icon="logo"></span> 管理后台</a>
+    <div class="nav-group">运营</div>
+    <a class="nav-item" href="admin-dashboard.html"><span class="ico" data-icon="grid"></span> 概览</a>
+    <a class="nav-item" href="admin-users.html"><span class="ico" data-icon="users"></span> 用户管理</a>
+    <a class="nav-item" href="admin-orders.html"><span class="ico" data-icon="receipt"></span> 订单查询</a>
+    <a class="nav-item" href="admin-links.html"><span class="ico" data-icon="link"></span> 短链监管（只读）</a>
+    <div class="nav-group">切换</div>
+    <a class="nav-item" href="link-list.html"><span class="ico" data-icon="external"></span> 用户端</a>
+    <a class="nav-item" href="index.html"><span class="ico" data-icon="grid"></span> 原型导航</a>
+    <div class="sidebar-foot">管理员：admin@short.example.com</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title"><h2>用户管理</h2></div>
+      <div class="topbar-actions">
+        <div class="user-chip">
+          <span class="avatar avatar-admin">管</span>
+          <span class="text-sm">admin</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="content content-wide">
+
+      <!-- 无权限 -->
+      <div class="card" data-state="forbidden" hidden>
+        <div class="empty">
+          <div class="art"><span data-icon="shield" style="width:26px;height:26px;display:block;"></span></div>
+          <h3>403 · 无访问权限</h3>
+          <p>该接口仅管理员可用。管理员与普通用户使用相互独立的鉴权体系。</p>
+          <div class="actions"><a class="btn btn-primary" href="link-list.html">返回用户端</a></div>
+        </div>
+      </div>
+
+      <div data-when="normal loading empty error" hidden>
+
+        <!-- 概览 -->
+        <div class="stat-grid mb-2">
+          <div class="stat"><div class="k">用户总数</div><div class="v">1,284</div><div class="d">本月新增 96</div></div>
+          <div class="stat"><div class="k">VIP 用户</div><div class="v">173</div><div class="d">占比 13.5%</div></div>
+          <div class="stat"><div class="k">短链总数</div><div class="v">38,902</div><div class="d">近 7 日 +2,140</div></div>
+          <div class="stat"><div class="k">本月营收</div><div class="v">¥12,460</div><div class="d">较上月 +8.2%</div></div>
+        </div>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>用户列表</h2>
+            <div class="flex gap-1">
+              <div style="width:220px;position:relative;">
+                <input class="input" id="q" placeholder="搜索邮箱或用户 ID" style="padding-left:32px;">
+                <span class="ico" data-icon="search" style="position:absolute;left:10px;top:11px;width:14px;height:14px;color:#9ca3af;"></span>
+              </div>
+              <select class="select" style="width:130px;">
+                <option>全部状态</option>
+                <option>正常</option>
+                <option>已封禁</option>
+              </select>
+              <select class="select" style="width:130px;">
+                <option>全部会员</option>
+                <option>免费</option>
+                <option>VIP</option>
+              </select>
+            </div>
+          </div>
+
+          <div data-when="loading" hidden style="padding:18px;">
+            <div class="sk-line skeleton" style="height:44px;margin:10px 0;"></div>
+            <div class="sk-line skeleton" style="height:44px;margin:10px 0;"></div>
+            <div class="sk-line skeleton" style="height:44px;margin:10px 0;"></div>
+          </div>
+
+          <div class="table-wrap" data-when="normal">
+            <table class="table" id="userTable">
+              <thead>
+                <tr>
+                  <th style="width:240px;">用户</th>
+                  <th style="width:130px;">注册时间</th>
+                  <th class="num" style="width:110px;">短链数</th>
+                  <th style="width:170px;">会员状态</th>
+                  <th style="width:100px;">账号状态</th>
+                  <th class="col-actions" style="width:180px;">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <div class="flex items-center gap-1">
+                      <span class="avatar">A</span>
+                      <div>
+                        <div style="font-weight:600;">alice@example.com</div>
+                        <div class="text-xs text-muted mono">U-100231</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="text-sm text-muted">2026-03-12</td>
+                  <td class="num">87</td>
+                  <td><span class="badge badge-vip">VIP · 2027-06-04</span></td>
+                  <td><span class="badge badge-active">正常</span></td>
+                  <td class="col-actions">
+                    <a class="btn btn-sm" href="admin-user-detail.html">详情</a>
+                    <button class="btn btn-sm btn-danger" data-ban="alice@example.com">封禁</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <div class="flex items-center gap-1">
+                      <span class="avatar" style="background:linear-gradient(135deg,#fca5a5,#ef4444);">B</span>
+                      <div>
+                        <div style="font-weight:600;">bob@example.com</div>
+                        <div class="text-xs text-muted mono">U-100455</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="text-sm text-muted">2026-05-01</td>
+                  <td class="num">3</td>
+                  <td><span class="badge badge-paused">免费</span></td>
+                  <td><span class="badge badge-active">正常</span></td>
+                  <td class="col-actions">
+                    <a class="btn btn-sm" href="admin-user-detail.html">详情</a>
+                    <button class="btn btn-sm btn-danger" data-ban="bob@example.com">封禁</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <div class="flex items-center gap-1">
+                      <span class="avatar" style="background:linear-gradient(135deg,#c4b5fd,#8b5cf6);">C</span>
+                      <div>
+                        <div style="font-weight:600;">carol@example.com</div>
+                        <div class="text-xs text-muted mono">U-101102</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="text-sm text-muted">2026-08-19</td>
+                  <td class="num">100</td>
+                  <td><span class="badge badge-paused">免费</span></td>
+                  <td><span class="badge badge-deleted">已封禁</span></td>
+                  <td class="col-actions">
+                    <a class="btn btn-sm" href="admin-user-detail.html">详情</a>
+                    <button class="btn btn-sm" data-unban="carol@example.com">解封</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="empty" data-when="empty" hidden>
+            <div class="art"><span data-icon="users" style="width:26px;height:26px;display:block;"></span></div>
+            <h3>没有匹配的用户</h3>
+            <p>换个关键词，或清空筛选条件后再试。</p>
+          </div>
+
+          <div class="error-box" data-when="error" hidden>
+            <div class="code-big">!</div>
+            <h3 style="margin:10px 0 6px;">用户列表加载失败</h3>
+            <p class="text-muted text-sm">请稍后重试。</p>
+            <div class="mt-2"><button class="btn btn-primary" onclick="location.reload()">重新加载</button></div>
+          </div>
+
+          <div class="pager" data-when="normal">
+            <span>共 1,284 位用户</span>
+            <div class="pages">
+              <button class="pg" disabled>‹</button>
+              <button class="pg on">1</button>
+              <button class="pg">2</button>
+              <button class="pg">3</button>
+              <button class="pg">›</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<div class="modal-mask" id="banModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>封禁用户 <span id="banEmail" class="mono"></span>？</h3>
+      <p class="sub">封禁后该用户立即无法登录与创建短链。</p>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-danger">
+        <span class="ico" data-icon="warn"></span>
+        <div>其名下<b>全部短链立即失效</b>（访问返回 404），解封后自动恢复。此操作会记入管理员操作日志。</div>
+      </div>
+      <div class="field mt-2" style="margin-bottom:0;">
+        <label for="banReason">封禁原因<span class="req">*</span></label>
+        <textarea class="textarea" id="banReason" placeholder="例如：批量创建指向钓鱼站的短链"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close-modal="banModal">取消</button>
+      <button class="btn btn-danger" id="banConfirm">确认封禁</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+  window.PAGE_STATES = [
+    { key: 'normal', label: '正常' },
+    { key: 'loading', label: '加载中' },
+    { key: 'empty', label: '无结果' },
+    { key: 'error', label: '请求失败' },
+    { key: 'forbidden', label: '无权限' }
+  ];
+
+  var banTarget = '';
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ban]');
+    if (b) {
+      banTarget = b.getAttribute('data-ban');
+      document.getElementById('banEmail').textContent = banTarget;
+      document.getElementById('banReason').value = '';
+      App.openModal('banModal');
+      return;
+    }
+    var u = e.target.closest('[data-unban]');
+    if (u) {
+      var row = u.closest('tr');
+      var badge = row.querySelector('.badge-deleted');
+      if (badge) { badge.className = 'badge badge-active'; badge.textContent = '正常'; }
+      u.closest('td').innerHTML = '<a class="btn btn-sm" href="admin-user-detail.html">详情</a>' +
+        '<button class="btn btn-sm btn-danger" data-ban="' + u.getAttribute('data-unban') + '">封禁</button>';
+      App.toast('已解封，其短链已恢复跳转', 'success');
+    }
+  });
+
+  document.getElementById('banConfirm').addEventListener('click', function () {
+    var reason = document.getElementById('banReason');
+    if (!reason.value.trim()) {
+      reason.classList.add('invalid');
+      App.toast('请填写封禁原因（管理员操作必须留痕）', 'error');
+      return;
+    }
+    App.closeModal('banModal');
+    App.toast('已封禁 ' + banTarget + '，其短链已全部失效', 'success');
+  });
+</script>
+</body>
+</html>

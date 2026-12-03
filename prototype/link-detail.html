@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>短链详情 · 短链服务</title>
+<script>
+  /* 首屏主题：必须早于样式表执行，避免深色模式闪白 */
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search).get('theme');
+      var t = (q === 'dark' || q === 'light') ? q : localStorage.getItem('sl-theme');
+      if (t !== 'dark' && t !== 'light') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.style.colorScheme = t;
+    } catch (e) { /* 忽略隐私模式限制 */ }
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><span class="logo" data-icon="logo"></span> 短链服务</a>
+    <div class="nav-group">工作台</div>
+    <a class="nav-item" href="link-list.html"><span class="ico" data-icon="link"></span> 我的短链 <span class="count">87</span></a>
+    <a class="nav-item" href="link-create.html"><span class="ico" data-icon="plus"></span> 创建短链</a>
+    <a class="nav-item" href="link-restore.html"><span class="ico" data-icon="rotate"></span> 恢复短链</a>
+    <div class="nav-group">会员</div>
+    <a class="nav-item" href="vip-plans.html"><span class="ico" data-icon="crown"></span> VIP 会员</a>
+    <a class="nav-item" href="order-list.html"><span class="ico" data-icon="receipt"></span> 我的订单</a>
+    <a class="nav-item" href="account-settings.html"><span class="ico" data-icon="users"></span> 个人设置</a>
+    <div class="nav-group">演示</div>
+    <a class="nav-item" href="admin-users.html"><span class="ico" data-icon="shield"></span> 管理后台</a>
+    <a class="nav-item" href="index.html"><span class="ico" data-icon="grid"></span> 原型导航</a>
+    <div class="sidebar-foot">假数据 · 仅供交互对齐</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <a class="btn btn-sm btn-ghost" href="link-list.html">‹ 返回</a>
+        <h2 style="margin-left:4px;">短链详情</h2>
+      </div>
+      <div class="topbar-actions">
+        <div class="user-chip"><span class="avatar">A</span><span class="text-sm">alice@example.com</span></div>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- 加载 -->
+      <div data-when="loading" hidden>
+        <div class="card"><div class="card-body">
+          <div class="sk-line w40 skeleton" style="height:20px;"></div>
+          <div class="sk-line skeleton" style="height:38px;margin-top:18px;"></div>
+          <div class="sk-line skeleton" style="height:38px;"></div>
+          <div class="sk-line skeleton" style="height:38px;"></div>
+        </div></div>
+      </div>
+
+      <!-- 失败 -->
+      <div class="card" data-when="error" hidden>
+        <div class="error-box">
+          <div class="code-big">!</div>
+          <h3 style="margin:10px 0 6px;">加载失败</h3>
+          <p class="text-muted text-sm">短链不存在，或你没有权限查看（越权访问统一返回 404，不暴露资源是否存在）。</p>
+          <div class="mt-2"><a class="btn btn-primary" href="link-list.html">返回列表</a></div>
+        </div>
+      </div>
+
+      <div data-when="normal expiring exhausted expired" hidden>
+
+        <!-- 过期提醒 -->
+        <div class="alert alert-warn" data-state="expired" hidden style="margin-bottom:16px;">
+          <span class="ico" data-icon="clock"></span>
+          <div>
+            <span class="alert-title">这条短链已于 2025-12-01 00:00 过期</span><br>
+            访问者现在会看到 410 页面。续期后立即恢复跳转，短码与目标地址保持不变。
+          </div>
+          <div class="alert-actions">
+            <button class="btn btn-sm btn-primary" onclick="App.toast('已续期 3 个月（免费额度最多 2 次）','success');location.href='link-detail.html?state=normal'">续期 3 个月</button>
+          </div>
+        </div>
+
+        <div class="grid" style="grid-template-columns:minmax(0,1.6fr) minmax(300px,.9fr);align-items:start;">
+
+          <section class="card">
+            <div class="card-head">
+              <h2 style="gap:10px;">
+                <span class="code" style="font-size:15px;padding:3px 10px;">promo2024</span>
+                <span class="badge badge-active" id="statusBadge" data-when="normal expiring exhausted">使用中</span>
+                <span class="badge badge-expired" id="statusBadgeExpired" data-state="expired" hidden>已过期</span>
+              </h2>
+              <div class="flex gap-1">
+                <button class="btn btn-sm" data-copy="https://s.example.com/promo2024">复制</button>
+                <a class="btn btn-sm" href="redirect-error.html?state=expired" target="_blank" rel="noopener">打开</a>
+              </div>
+            </div>
+            <div class="card-body">
+
+              <div class="field">
+                <label>短码</label>
+                <div class="flex items-center gap-1">
+                  <span class="code" style="padding:7px 11px;">promo2024</span>
+                  <span class="text-sm text-muted">短码创建后不可修改，避免已投放的物料失效</span>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="url">目标地址<span class="req">*</span></label>
+                <textarea class="textarea" id="url" rows="3">https://example.com/campaign/spring-sale-2026?utm_source=wechat&utm_medium=social</textarea>
+                <div class="hint">修改后立即生效，旧目标地址不会被保留；仅支持 http / https</div>
+              </div>
+
+              <div class="field">
+                <label for="remark">备注</label>
+                <input class="input" id="remark" value="春季活动主会场" maxlength="50">
+              </div>
+
+              <div class="field">
+                <label>有效期</label>
+
+                <!-- 正常：尚未进入续期窗口（3 月档为到期前 15 天） -->
+                <div class="expiry-box" data-when="normal">
+                  <div>
+                    <div class="text-sm"><b class="mono">2027-03-04 00:20</b> 到期</div>
+                    <div class="text-xs text-muted">剩余 90 天 · 3 月档在到期前 15 天开放续期</div>
+                  </div>
+                  <button class="btn" disabled title="3 月档到期前 15 天开放续期">续期 3 个月</button>
+                </div>
+
+                <!-- 已进入续期窗口 -->
+                <div class="expiry-box" data-when="expiring">
+                  <div>
+                    <div class="text-sm"><b class="mono text-warn">2026-12-13 00:20</b> 到期</div>
+                    <div class="text-xs text-muted">剩余 9 天 · 已进入续期窗口，续期后到期时间顺延 3 个月</div>
+                  </div>
+                  <div class="flex gap-1">
+                    <button class="btn btn-primary" id="renewBtn">续期 3 个月</button>
+                    <button class="btn" disabled title="自定义短码不可转永久，仅 VIP 随机短链支持">转永久</button>
+                  </div>
+                </div>
+
+                <!-- 续期次数用尽：置灰并说明 -->
+                <div class="expiry-box" data-when="exhausted">
+                  <div>
+                    <div class="text-sm"><b class="mono text-warn">2026-12-13 00:20</b> 到期</div>
+                    <div class="text-xs text-muted">续期次数已用完（2 / 2）· 免费用户 3 月档最多续期 2 次</div>
+                  </div>
+                  <button class="btn" disabled title="续期次数已用完，无法继续续期">续期 3 个月</button>
+                </div>
+
+                <!-- 已过期 -->
+                <div class="expiry-box" data-when="expired">
+                  <div>
+                    <div class="text-sm"><b class="mono text-danger">2025-12-01 00:00</b> 已到期</div>
+                    <div class="text-xs text-muted">访问返回 410 · 续期后立即恢复跳转，短码与目标地址不变</div>
+                  </div>
+                  <button class="btn btn-primary" id="renewExpiredBtn">续期恢复</button>
+                </div>
+
+                <div class="hint" data-when="normal expiring expired">有效期不能手动修改，只能通过续期延长；续期不收费，也不会改变短码</div>
+                <div class="hint" data-when="exhausted">续期次数已用尽：可新建一条短链；VIP 也可把随机短链转为永久，避免到期失效</div>
+              </div>
+
+              <div class="field" style="margin-bottom:0;">
+                <label>启用状态</label>
+                <label class="switch">
+                  <input type="checkbox" id="enabled" checked>
+                  <span class="track"></span>
+                  <span id="enabledText">已启用，访问者正常跳转</span>
+                </label>
+                <div class="hint">暂停后访问返回 404，不影响短码与数据</div>
+              </div>
+
+            </div>
+            <div class="card-foot">
+              <span class="text-sm text-muted">短码池位占用 1 个，删除后不释放</span>
+              <div class="flex gap-1">
+                <a class="btn" href="link-list.html">取消</a>
+                <button class="btn btn-primary" id="saveBtn">保存修改</button>
+              </div>
+            </div>
+          </section>
+
+          <aside>
+            <section class="card">
+              <div class="card-head"><h3>数据概览</h3></div>
+              <div class="card-body">
+                <div class="flex justify-between">
+                  <div>
+                    <div class="text-xs text-muted">累计点击</div>
+                    <div style="font-size:28px;font-weight:700;letter-spacing:-.02em;" class="mono">1,284</div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-xs text-muted">最近访问</div>
+                    <div class="text-sm">2026-12-03 18:42</div>
+                  </div>
+                </div>
+                <div class="alert mt-2" style="padding:9px 11px;">
+                  <span class="ico" data-icon="info"></span>
+                  <div class="text-xs">本期仅统计总点击次数，不记录 IP / UA / 来源。</div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><h3>时间信息</h3></div>
+              <div class="card-body">
+                <dl class="kv" style="grid-template-columns:auto 1fr;gap:8px 16px;">
+                  <dt>创建时间</dt><dd class="mono">2026-09-12 09:31</dd>
+                  <dt>最近修改</dt><dd class="mono">2026-11-20 14:02</dd>
+                  <dt>最近访问</dt><dd class="mono">2026-12-03 18:42</dd>
+                </dl>
+                <div class="alert mt-2" style="padding:9px 11px;">
+                  <span class="ico" data-icon="info"></span>
+                  <div class="text-xs">本期只记录时间戳，不保留逐条修改历史（评审 F-04）。</div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><h3>危险操作</h3></div>
+              <div class="card-body">
+                <p class="text-sm text-muted mb-2">删除后短链立即失效（410），但短码永久保留在你的池位中，可随时恢复。</p>
+                <button class="btn btn-danger btn-block" data-open-modal="delModal">删除这条短链</button>
+              </div>
+            </section>
+          </aside>
+
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<div class="modal-mask" id="delModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>删除短链 promo2024？</h3>
+      <p class="sub">删除后访问将返回 410，链接立即失效。</p>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-warn">
+        <span class="ico" data-icon="info"></span>
+        <div>短码会保留在你的池位中（不释放名额），可随时在「恢复短链」里重新启用。</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close-modal="delModal">取消</button>
+      <button class="btn btn-danger" onclick="App.toast('已删除，可随时恢复','success');setTimeout(function(){location.href='link-list.html';},600)">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+  window.PAGE_STATES = [
+    { key: 'normal', label: '正常' },
+    { key: 'expiring', label: '即将到期' },
+    { key: 'exhausted', label: '续期用尽' },
+    { key: 'expired', label: '已过期' },
+    { key: 'loading', label: '加载中' },
+    { key: 'error', label: '加载失败' }
+  ];
+
+  var renewBtn = document.getElementById('renewBtn');
+  if (renewBtn) {
+    renewBtn.addEventListener('click', function () {
+      App.toast('已续期 3 个月，到期时间顺延至 2027-03-09 00:20', 'success');
+    });
+  }
+
+  var renewExpiredBtn = document.getElementById('renewExpiredBtn');
+  if (renewExpiredBtn) {
+    renewExpiredBtn.addEventListener('click', function () {
+      App.toast('已续期 3 个月，短链立即恢复跳转', 'success');
+      setTimeout(function () { location.href = 'link-detail.html?state=normal'; }, 700);
+    });
+  }
+
+  var enabledEl = document.getElementById('enabled');
+  if (enabledEl) {
+    enabledEl.addEventListener('change', function () {
+      var badge = document.getElementById('statusBadge');
+      document.getElementById('enabledText').textContent = this.checked ? '已启用，访问者正常跳转' : '已暂停，访问返回 404';
+      if (badge) {
+        badge.className = 'badge ' + (this.checked ? 'badge-active' : 'badge-paused');
+        badge.textContent = this.checked ? '使用中' : '已暂停';
+      }
+      App.toast(this.checked ? '已启用' : '已暂停，访问返回 404', this.checked ? 'success' : 'warn');
+    });
+  }
+
+  var saveBtn = document.getElementById('saveBtn');
+  if (saveBtn) {
+    saveBtn.addEventListener('click', function () {
+      var u = document.getElementById('url');
+      if (!/^https?:\/\//i.test(u.value.trim())) {
+        u.classList.add('invalid');
+        App.toast('目标地址必须以 http:// 或 https:// 开头', 'error');
+        return;
+      }
+      u.classList.remove('invalid');
+      App.toast('已保存，缓存将在 1 秒内刷新', 'success');
+    });
+  }
+</script>
+</body>
+</html>

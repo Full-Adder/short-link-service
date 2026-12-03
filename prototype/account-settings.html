@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>个人设置 · 短链服务</title>
+<script>
+  /* 首屏主题：必须早于样式表执行，避免深色模式闪白 */
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search).get('theme');
+      var t = (q === 'dark' || q === 'light') ? q : localStorage.getItem('sl-theme');
+      if (t !== 'dark' && t !== 'light') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.style.colorScheme = t;
+    } catch (e) { /* 忽略隐私模式限制 */ }
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><span class="logo" data-icon="logo"></span> 短链服务</a>
+    <div class="nav-group">工作台</div>
+    <a class="nav-item" href="link-list.html"><span class="ico" data-icon="link"></span> 我的短链 <span class="count">87</span></a>
+    <a class="nav-item" href="link-create.html"><span class="ico" data-icon="plus"></span> 创建短链</a>
+    <a class="nav-item" href="link-restore.html"><span class="ico" data-icon="rotate"></span> 恢复短链</a>
+    <div class="nav-group">会员</div>
+    <a class="nav-item" href="vip-plans.html"><span class="ico" data-icon="crown"></span> VIP 会员</a>
+    <a class="nav-item" href="order-list.html"><span class="ico" data-icon="receipt"></span> 我的订单</a>
+    <a class="nav-item" href="account-settings.html"><span class="ico" data-icon="users"></span> 个人设置</a>
+    <div class="nav-group">演示</div>
+    <a class="nav-item" href="admin-users.html"><span class="ico" data-icon="shield"></span> 管理后台</a>
+    <a class="nav-item" href="index.html"><span class="ico" data-icon="grid"></span> 原型导航</a>
+    <div class="sidebar-foot">假数据 · 仅供交互对齐</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title"><h2>个人设置</h2></div>
+      <div class="topbar-actions">
+        <div class="user-chip"><span class="avatar">A</span><span class="text-sm">alice@example.com</span></div>
+      </div>
+    </header>
+
+    <main class="content" style="max-width:860px;">
+
+      <div class="card" data-when="loading" hidden>
+        <div class="card-body">
+          <div class="sk-line w40 skeleton" style="height:18px;"></div>
+          <div class="sk-line skeleton" style="height:38px;margin-top:16px;"></div>
+          <div class="sk-line skeleton" style="height:38px;"></div>
+        </div>
+      </div>
+
+      <div class="card" data-when="error" hidden>
+        <div class="error-box">
+          <div class="code-big">!</div>
+          <h3 style="margin:10px 0 6px;">加载失败</h3>
+          <p class="text-muted text-sm">请稍后重试。</p>
+          <div class="mt-2"><button class="btn btn-primary" onclick="location.reload()">重新加载</button></div>
+        </div>
+      </div>
+
+      <div data-when="normal">
+
+        <!-- 基本信息 -->
+        <section class="card">
+          <div class="card-head"><h2>基本信息</h2></div>
+          <div class="card-body">
+            <div class="field">
+              <label for="email">登录邮箱</label>
+              <input class="input" id="email" value="alice@example.com" disabled>
+              <div class="hint">邮箱用于登录，本期不支持修改</div>
+            </div>
+            <div class="field">
+              <label for="nickname">昵称</label>
+              <input class="input" id="nickname" value="Alice" maxlength="20">
+              <div class="hint">1–20 个字符，仅自己可见于后台</div>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>当前版本</label>
+              <div class="flex items-center gap-1">
+                <span class="badge badge-vip">VIP</span>
+                <span class="text-sm text-muted">有效期至 <span class="mono">2027-06-04 00:20</span></span>
+              </div>
+            </div>
+          </div>
+          <div class="card-foot">
+            <span class="text-sm text-muted">注册于 2026-03-12</span>
+            <button class="btn btn-primary" id="saveProfile">保存资料</button>
+          </div>
+        </section>
+
+        <!-- 修改密码 -->
+        <section class="card">
+          <div class="card-head">
+            <h2>修改密码</h2>
+            <span class="badge badge-beta no-dot">安全</span>
+          </div>
+          <div class="card-body">
+            <div class="field">
+              <label for="oldPwd">当前密码<span class="req">*</span></label>
+              <input class="input" id="oldPwd" type="password" placeholder="请输入当前密码" autocomplete="current-password">
+            </div>
+            <div class="field">
+              <label for="newPwd">新密码<span class="req">*</span></label>
+              <input class="input" id="newPwd" type="password" placeholder="8–64 位，含字母与数字" autocomplete="new-password">
+              <div class="hint">修改成功后，其他设备的登录状态会立即失效</div>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="newPwd2">确认新密码<span class="req">*</span></label>
+              <input class="input" id="newPwd2" type="password" placeholder="再次输入新密码" autocomplete="new-password">
+            </div>
+          </div>
+          <div class="card-foot">
+            <span class="text-sm text-muted">改密会递增令牌版本，旧令牌立即失效</span>
+            <button class="btn btn-primary" id="changePwd">修改密码</button>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+  window.PAGE_STATES = [
+    { key: 'normal', label: '正常' },
+    { key: 'loading', label: '加载中' },
+    { key: 'error', label: '加载失败' }
+  ];
+
+  document.getElementById('saveProfile').addEventListener('click', function () {
+    var n = document.getElementById('nickname');
+    if (!n.value.trim() || n.value.trim().length > 20) {
+      n.classList.add('invalid');
+      App.toast('昵称需为 1–20 个字符', 'error');
+      return;
+    }
+    n.classList.remove('invalid');
+    App.toast('资料已保存', 'success');
+  });
+
+  document.getElementById('changePwd').addEventListener('click', function () {
+    var o = document.getElementById('oldPwd');
+    var n = document.getElementById('newPwd');
+    var n2 = document.getElementById('newPwd2');
+    [o, n, n2].forEach(App.clearInvalid);
+    if (!o.value) { App.setInvalid(o, '请输入当前密码'); return; }
+    if (n.value.length < 8 || !/[A-Za-z]/.test(n.value) || !/\d/.test(n.value)) {
+      App.setInvalid(n, '需 8–64 位，且同时包含字母与数字');
+      return;
+    }
+    if (n.value !== n2.value) { App.setInvalid(n2, '两次输入的新密码不一致'); return; }
+    App.toast('密码已修改，其他设备需重新登录', 'success');
+    o.value = n.value = n2.value = '';
+  });
+</script>
+</body>
+</html>

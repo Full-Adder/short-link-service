@@ -1,0 +1,14 @@
+# 构建产物
+backend/target/
+.m2repo/
+*.log
+
+# 本地环境
+.env
+.env.local
+.DS_Store
+
+# IDE
+.idea/
+*.iml
+.vscode/

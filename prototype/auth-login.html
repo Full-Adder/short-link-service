@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录 · 短链服务</title>
+<script>
+  /* 首屏主题：必须早于样式表执行，避免深色模式闪白 */
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search).get('theme');
+      var t = (q === 'dark' || q === 'light') ? q : localStorage.getItem('sl-theme');
+      if (t !== 'dark' && t !== 'light') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.style.colorScheme = t;
+    } catch (e) { /* 忽略隐私模式限制 */ }
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="auth-page">
+  <aside class="auth-side">
+    <div class="hero">
+      <div class="brand" style="color:#fff;padding-left:0;">
+        <span class="logo" data-icon="logo"></span> 短链服务
+      </div>
+      <h1 style="margin-top:40px;">把长链接，<br>变成一句好记的话。</h1>
+      <p>稳定跳转、可控有效期、品牌化短码。你的链接，归你自己管。</p>
+      <div class="feats">
+        <div class="feat"><span class="dot">1</span><div>短码全局唯一，永不被他人占用</div></div>
+        <div class="feat"><span class="dot">2</span><div>跳转走缓存，高并发下依然稳定</div></div>
+        <div class="feat"><span class="dot">3</span><div>VIP 可自定义品牌短码，长期有效</div></div>
+      </div>
+    </div>
+    <div class="foot">© 2026 短链服务 · 原型演示，数据均为虚构</div>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <h1>欢迎回来</h1>
+      <p class="sub">登录后即可创建与管理你的短链</p>
+
+      <div class="alert alert-danger" data-state="error" hidden style="margin-bottom:16px;">
+        <span class="ico" data-icon="warn"></span>
+        <div><span class="alert-title">邮箱或密码不正确</span><br>请检查后重试。连续 5 次失败将锁定 15 分钟。</div>
+      </div>
+
+      <div class="alert alert-danger" data-state="banned" hidden style="margin-bottom:16px;">
+        <span class="ico" data-icon="shield"></span>
+        <div>
+          <span class="alert-title">账号已被封禁</span><br>
+          该账号因违反使用条款被停用，名下短链已全部失效。<br>
+          <span class="text-sm">如有疑问请联系 support@short.example.com</span>
+        </div>
+      </div>
+
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="email">邮箱</label>
+          <input class="input" id="email" type="email" placeholder="you@example.com" autocomplete="username" value="alice@example.com">
+        </div>
+        <div class="field">
+          <div class="flex justify-between items-center" style="margin-bottom:6px;">
+            <label for="pwd" style="margin:0;">密码</label>
+            <a href="#" class="text-sm" onclick="event.preventDefault();App.toast('需求 Q9：本期不做忘记密码，请联系管理员重置','warn')">忘记密码？</a>
+          </div>
+          <input class="input" id="pwd" type="password" placeholder="请输入密码" autocomplete="current-password" value="demo123456">
+        </div>
+
+        <div class="flex justify-between items-center" style="margin-bottom:18px;">
+          <label class="switch">
+            <input type="checkbox" checked>
+            <span class="track"></span>
+            7 天内免登录
+          </label>
+        </div>
+
+        <button class="btn btn-primary btn-lg btn-block" type="submit" data-state="normal">登录</button>
+        <button class="btn btn-primary btn-lg btn-block" type="button" disabled data-state="loading" hidden>登录中…</button>
+      </form>
+
+      <div class="auth-alt">
+        还没有账号？<a href="auth-register.html">免费注册</a>
+      </div>
+
+      <div class="divider">原型提示</div>
+      <p class="text-xs text-muted" style="text-align:center;">
+        点击右下角「原型状态」可切换 密码错误 / 已封禁 两种异常态
+      </p>
+    </div>
+  </main>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+  window.PAGE_STATES = [
+    { key: 'normal', label: '正常' },
+    { key: 'loading', label: '登录中' },
+    { key: 'error', label: '密码错误' },
+    { key: 'banned', label: '已封禁' }
+  ];
+
+  document.getElementById('loginForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (App.state === 'loading') return;
+    location.href = 'link-list.html';
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>注册 · 短链服务</title>
+<script>
+  /* 首屏主题：必须早于样式表执行，避免深色模式闪白 */
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search).get('theme');
+      var t = (q === 'dark' || q === 'light') ? q : localStorage.getItem('sl-theme');
+      if (t !== 'dark' && t !== 'light') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.style.colorScheme = t;
+    } catch (e) { /* 忽略隐私模式限制 */ }
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="auth-page">
+  <aside class="auth-side">
+    <div class="hero">
+      <div class="brand" style="color:#fff;padding-left:0;">
+        <span class="logo" data-icon="logo"></span> 短链服务
+      </div>
+      <h1 style="margin-top:40px;">注册只要 10 秒，<br>不需要收验证码。</h1>
+      <p>免费用户可拥有 100 个短码池位，够你把常用链接全部收敛到一个域名下。</p>
+      <div class="feats">
+        <div class="feat"><span class="dot">1</span><div>邮箱 + 密码即可注册，不发送验证邮件</div></div>
+        <div class="feat"><span class="dot">2</span><div>免费 100 个池位，VIP 10000 个</div></div>
+        <div class="feat"><span class="dot">3</span><div>AI 不需要，短链只需要稳</div></div>
+      </div>
+    </div>
+    <div class="foot">© 2026 短链服务 · 原型演示，数据均为虚构</div>
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <h1>创建账号</h1>
+      <p class="sub">已有账号？<a href="auth-login.html">直接登录</a></p>
+
+      <div class="alert alert-danger" data-state="duplicate" hidden style="margin-bottom:16px;">
+        <span class="ico" data-icon="warn"></span>
+        <div><span class="alert-title">该邮箱已注册</span><br>请直接登录，或使用其他邮箱。</div>
+      </div>
+
+      <div class="alert alert-warn" data-state="weak" hidden style="margin-bottom:16px;">
+        <span class="ico" data-icon="info"></span>
+        <div><span class="alert-title">密码强度不足</span><br>至少 8 位，且需同时包含字母与数字。</div>
+      </div>
+
+      <form id="regForm" novalidate>
+        <div class="field">
+          <label for="email">邮箱<span class="req">*</span></label>
+          <input class="input" id="email" type="email" placeholder="you@example.com" autocomplete="username">
+          <div class="hint">不需要邮箱验证，仅用于登录与找回账号</div>
+        </div>
+        <div class="field">
+          <label for="pwd">密码<span class="req">*</span></label>
+          <input class="input" id="pwd" type="password" placeholder="至少 8 位，含字母与数字" autocomplete="new-password">
+          <div class="hint">建议 12 位以上，避免与其他站点复用</div>
+        </div>
+        <div class="field">
+          <label for="pwd2">确认密码<span class="req">*</span></label>
+          <input class="input" id="pwd2" type="password" placeholder="再次输入密码" autocomplete="new-password">
+        </div>
+
+        <label class="switch" style="margin-bottom:18px;">
+          <input type="checkbox" id="agree">
+          <span class="track"></span>
+          <span>我已阅读并同意 <a href="#" onclick="event.preventDefault()">服务条款</a> 与 <a href="#" onclick="event.preventDefault()">隐私政策</a></span>
+        </label>
+
+        <button class="btn btn-primary btn-lg btn-block" type="submit" data-state="normal">注册并登录</button>
+        <button class="btn btn-primary btn-lg btn-block" type="button" disabled data-state="loading" hidden>创建中…</button>
+      </form>
+
+      <p class="text-xs text-muted mt-2" style="text-align:center;">
+        注册即获得免费额度：100 个短码池位 · 1 周 / 1 月 / 3 月有效期
+      </p>
+    </div>
+  </main>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+  window.PAGE_STATES = [
+    { key: 'normal', label: '正常' },
+    { key: 'loading', label: '提交中' },
+    { key: 'duplicate', label: '邮箱已存在' },
+    { key: 'weak', label: '密码过弱' }
+  ];
+
+  document.getElementById('regForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = document.getElementById('email');
+    var pwd = document.getElementById('pwd');
+    var pwd2 = document.getElementById('pwd2');
+    var agree = document.getElementById('agree');
+
+    [email, pwd, pwd2].forEach(App.clearInvalid);
+    var bad = false;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) {
+      App.setInvalid(email, '请输入有效的邮箱地址'); bad = true;
+    }
+    if (pwd.value.length < 8) {
+      App.setInvalid(pwd, '密码至少 8 位'); bad = true;
+    }
+    if (pwd.value !== pwd2.value) {
+      App.setInvalid(pwd2, '两次输入的密码不一致'); bad = true;
+    }
+    if (!agree.checked) {
+      App.toast('请先同意服务条款与隐私政策', 'warn'); bad = true;
+    }
+    if (bad) return;
+    location.href = 'link-list.html';
+  });
+</script>
+</body>
+</html>

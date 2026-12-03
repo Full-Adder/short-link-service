@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIP 会员 · 短链服务</title>
+<script>
+  /* 首屏主题：必须早于样式表执行，避免深色模式闪白 */
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search).get('theme');
+      var t = (q === 'dark' || q === 'light') ? q : localStorage.getItem('sl-theme');
+      if (t !== 'dark' && t !== 'light') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.style.colorScheme = t;
+    } catch (e) { /* 忽略隐私模式限制 */ }
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><span class="logo" data-icon="logo"></span> 短链服务</a>
+    <div class="nav-group">工作台</div>
+    <a class="nav-item" href="link-list.html"><span class="ico" data-icon="link"></span> 我的短链 <span class="count">87</span></a>
+    <a class="nav-item" href="link-create.html"><span class="ico" data-icon="plus"></span> 创建短链</a>
+    <a class="nav-item" href="link-restore.html"><span class="ico" data-icon="rotate"></span> 恢复短链</a>
+    <div class="nav-group">会员</div>
+    <a class="nav-item" href="vip-plans.html"><span class="ico" data-icon="crown"></span> VIP 会员</a>
+    <a class="nav-item" href="order-list.html"><span class="ico" data-icon="receipt"></span> 我的订单</a>
+    <a class="nav-item" href="account-settings.html"><span class="ico" data-icon="users"></span> 个人设置</a>
+    <div class="nav-group">演示</div>
+    <a class="nav-item" href="admin-users.html"><span class="ico" data-icon="shield"></span> 管理后台</a>
+    <a class="nav-item" href="index.html"><span class="ico" data-icon="grid"></span> 原型导航</a>
+    <div class="sidebar-foot">假数据 · 仅供交互对齐</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title"><h2>VIP 会员</h2></div>
+      <div class="topbar-actions">
+        <div class="user-chip"><span class="avatar">A</span><span class="text-sm">alice@example.com</span></div>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- 当前状态：免费用户 -->
+      <section class="card" data-state="normal" hidden style="margin-bottom:18px;">
+        <div class="card-body">
+          <div class="flex justify-between items-center">
+            <div>
+              <div class="text-sm text-muted">当前版本</div>
+              <div class="flex items-center gap-1 mt-1">
+                <h2>免费版</h2>
+                <span class="badge badge-paused">未开通 VIP</span>
+              </div>
+              <p class="text-sm text-muted mt-1">已用池位 87 / 100，免费额度即将用尽。</p>
+            </div>
+            <div style="text-align:right;">
+              <div class="text-sm text-muted">升级后立即生效</div>
+              <div class="text-sm mt-1">池位提升至 <b>10000</b>，自定义短码解锁</div>
+            </div>
+          </div>
+          <div class="usage-bar warn mt-2" style="margin-top:12px;"><i style="width:87%;"></i></div>
+        </div>
+      </section>
+
+      <!-- 当前状态：已是 VIP -->
+      <section class="card" data-state="vip" hidden style="margin-bottom:18px;">
+        <div class="card-body">
+          <div class="flex justify-between items-center">
+            <div>
+              <div class="text-sm text-muted">当前版本</div>
+              <div class="flex items-center gap-1 mt-1">
+                <h2>VIP</h2>
+                <span class="badge badge-vip">有效</span>
+              </div>
+              <p class="text-sm text-muted mt-1">有效期至 <b class="mono">2027-06-04 00:20</b>，共 18 天后到期</p>
+            </div>
+            <div style="text-align:right;">
+              <div class="text-sm text-muted">池位</div>
+              <div class="text-sm mt-1">87 / <b>10000</b></div>
+            </div>
+          </div>
+          <div class="alert mt-2" style="margin-top:14px;">
+            <span class="ico" data-icon="info"></span>
+            <div>续费会<b>从当前到期时间往后累加</b>，不会从今天重新计算，不会造成时长损失。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 加载 -->
+      <div data-when="loading" hidden>
+        <div class="grid grid-2">
+          <div class="card"><div class="card-body"><div class="sk-line w60 skeleton" style="height:18px;"></div><div class="sk-line skeleton" style="height:90px;margin-top:16px;"></div><div class="sk-line skeleton" style="height:36px;"></div></div></div>
+          <div class="card"><div class="card-body"><div class="sk-line w60 skeleton" style="height:18px;"></div><div class="sk-line skeleton" style="height:90px;margin-top:16px;"></div><div class="sk-line skeleton" style="height:36px;"></div></div></div>
+        </div>
+      </div>
+
+      <!-- 失败 -->
+      <div class="card" data-when="error" hidden>
+        <div class="error-box">
+          <div class="code-big">!</div>
+          <h3 style="margin:10px 0 6px;">套餐加载失败</h3>
+          <p class="text-muted text-sm">请检查网络后重试。</p>
+          <div class="mt-2"><button class="btn btn-primary" onclick="location.reload()">重试</button></div>
+        </div>
+      </div>
+
+      <!-- 套餐 -->
+      <div class="plan-grid" data-when="normal vip">
+
+        <div class="plan">
+          <h3>月付会员</h3>
+          <div class="price"><span class="cur">¥</span><span class="amt">19.9</span><span class="per">/ 月</span></div>
+          <div class="save" style="color:var(--muted-2);">按月续费，随时停止</div>
+          <ul>
+            <li><span class="ok" data-icon="check"></span> 短码池位 10000 个</li>
+            <li><span class="ok" data-icon="check"></span> 自定义品牌短码（8–20 位）</li>
+            <li><span class="ok" data-icon="check"></span> 随机短链可设为「不过期」</li>
+            <li><span class="ok" data-icon="check"></span> 随机短链一键转永久</li>
+            <li><span class="ok" data-icon="check"></span> 优先客服通道</li>
+          </ul>
+          <a class="btn btn-block" href="vip-pay.html?plan=month">选择月付</a>
+        </div>
+
+        <div class="plan featured">
+          <span class="tag">省 ¥39.8 / 年</span>
+          <h3>年付会员</h3>
+          <div class="price"><span class="cur">¥</span><span class="amt">199</span><span class="per">/ 年</span></div>
+          <div class="save">相当于 ¥16.6 / 月</div>
+          <ul>
+            <li><span class="ok" data-icon="check"></span> 包含月付全部权益</li>
+            <li><span class="ok" data-icon="check"></span> 短码池位 10000 个</li>
+            <li><span class="ok" data-icon="check"></span> 自定义品牌短码（8–20 位）</li>
+            <li><span class="ok" data-icon="check"></span> 随机短链可设为「不过期」</li>
+            <li><span class="ok" data-icon="check"></span> 年付仅折扣，不附加额外权益</li>
+          </ul>
+          <a class="btn btn-primary btn-block" href="vip-pay.html?plan=year">选择年付</a>
+        </div>
+
+      </div>
+
+      <!-- 权益对比 -->
+      <section class="card mt-3" data-when="normal vip">
+        <div class="card-head"><h2>权益对比</h2></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>能力</th><th style="width:160px;">免费版</th><th style="width:160px;">VIP</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>短码池位</td><td>100 个</td><td><b>10000 个</b></td></tr>
+              <tr><td>随机短链</td><td>1 周 / 1 月 / 3 月</td><td>1 周 / 1 月 / 3 月 / 不过期</td></tr>
+              <tr><td>自定义短码</td><td class="text-muted">—</td><td><b>8–20 位，支持品牌化</b></td></tr>
+              <tr><td>短链续期</td><td>仅 3 月档，最多 2 次</td><td>3 月档可续期，随机短链可一键转永久</td></tr>
+              <tr><td>永久短链</td><td class="text-muted">—</td><td>有，需保持 VIP 有效</td></tr>
+              <tr><td>点击统计</td><td>总次数</td><td>总次数</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <p class="text-xs text-muted mt-2" style="text-align:center;">
+        本期为虚拟支付演示：下单后会进入模拟收银台，可一键模拟支付成功。切换真实支付只需改服务端配置，页面不变。
+      </p>
+
+    </main>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+  window.PAGE_STATES = [
+    { key: 'normal', label: '免费用户' },
+    { key: 'vip', label: '已是 VIP' },
+    { key: 'loading', label: '加载中' },
+    { key: 'error', label: '加载失败' }
+  ];
+</script>
+</body>
+</html>

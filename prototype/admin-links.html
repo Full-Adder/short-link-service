@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>短链监管 · 管理后台</title>
+<script>
+  /* 首屏主题：必须早于样式表执行，避免深色模式闪白 */
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search).get('theme');
+      var t = (q === 'dark' || q === 'light') ? q : localStorage.getItem('sl-theme');
+      if (t !== 'dark' && t !== 'light') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.style.colorScheme = t;
+    } catch (e) { /* 忽略隐私模式限制 */ }
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><span class="logo logo-admin" data-icon="logo"></span> 管理后台</a>
+    <div class="nav-group">运营</div>
+    <a class="nav-item" href="admin-dashboard.html"><span class="ico" data-icon="grid"></span> 概览</a>
+    <a class="nav-item" href="admin-users.html"><span class="ico" data-icon="users"></span> 用户管理</a>
+    <a class="nav-item" href="admin-orders.html"><span class="ico" data-icon="receipt"></span> 订单查询</a>
+    <a class="nav-item" href="admin-links.html"><span class="ico" data-icon="link"></span> 短链监管（只读）</a>
+    <div class="nav-group">切换</div>
+    <a class="nav-item" href="link-list.html"><span class="ico" data-icon="external"></span> 用户端</a>
+    <a class="nav-item" href="index.html"><span class="ico" data-icon="grid"></span> 原型导航</a>
+    <div class="sidebar-foot">管理员：admin@short.example.com</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h2>短链监管</h2>
+        <span class="badge badge-beta no-dot">只读</span>
+      </div>
+      <div class="topbar-actions">
+        <div class="user-chip"><span class="avatar avatar-admin">管</span><span class="text-sm">admin</span></div>
+      </div>
+    </header>
+
+    <main class="content content-wide">
+
+      <div class="alert mb-2">
+        <span class="ico" data-icon="shield"></span>
+        <div>
+          管理员对全站短链拥有<b>只读</b>权限：可检索、查看归属与状态，<b>不能修改目标地址、不能删除</b>。
+          处置违规内容请前往用户管理并封禁该账号。
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>全站短链</h2>
+          <div class="flex gap-1">
+            <div style="width:240px;position:relative;">
+              <input class="input" id="q" placeholder="短码前缀 / 用户邮箱" style="padding-left:32px;">
+              <span class="ico" data-icon="search" style="position:absolute;left:10px;top:11px;width:14px;height:14px;color:#9ca3af;"></span>
+            </div>
+            <select class="select" style="width:120px;" id="statusSel">
+              <option value="all">全部状态</option>
+              <option value="active">使用中</option>
+              <option value="paused">已暂停</option>
+              <option value="expired">已过期</option>
+            </select>
+          </div>
+        </div>
+
+        <div data-when="loading" hidden style="padding:18px;">
+          <div class="sk-line skeleton" style="height:44px;margin:10px 0;"></div>
+          <div class="sk-line skeleton" style="height:44px;margin:10px 0;"></div>
+          <div class="sk-line skeleton" style="height:44px;margin:10px 0;"></div>
+        </div>
+
+        <div class="table-wrap" data-when="normal">
+          <table class="table" id="linkTable">
+            <thead>
+              <tr>
+                <th style="width:150px;">短码</th>
+                <th>目标地址</th>
+                <th style="width:200px;">归属用户</th>
+                <th style="width:96px;">状态</th>
+                <th class="num" style="width:76px;">点击</th>
+                <th style="width:140px;">创建时间</th>
+                <th class="col-actions" style="width:80px;">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-status="active">
+                <td><span class="code">promo2024</span></td>
+                <td><span class="url" title="https://example.com/campaign/spring-sale">https://example.com/campaign/spring-sale</span></td>
+                <td class="text-sm">alice@example.com</td>
+                <td><span class="badge badge-active">使用中</span></td>
+                <td class="num">1,284</td>
+                <td class="text-sm text-muted">2026-09-12</td>
+                <td class="col-actions">
+                  <button class="btn btn-sm" data-open-modal="viewModal">查看</button>
+                  <button class="btn btn-sm" data-trend="promo2024">趋势</button>
+                </td>
+              </tr>
+              <tr data-status="active">
+                <td><span class="code">aB3xK9q</span></td>
+                <td><span class="url" title="https://shop.example.com/item/10086">https://shop.example.com/item/10086</span></td>
+                <td class="text-sm">alice@example.com</td>
+                <td><span class="badge badge-active">使用中</span></td>
+                <td class="num">42</td>
+                <td class="text-sm text-muted">2026-11-02</td>
+                <td class="col-actions">
+                  <button class="btn btn-sm" data-open-modal="viewModal">查看</button>
+                  <button class="btn btn-sm" data-trend="aB3xK9q">趋势</button>
+                </td>
+              </tr>
+              <tr data-status="active">
+                <td><span class="code">best-deal</span></td>
+                <td><span class="url" title="https://promo.example.net/landing">https://promo.example.net/landing</span></td>
+                <td class="text-sm">carol@example.com</td>
+                <td><span class="badge badge-active">使用中</span></td>
+                <td class="num">18</td>
+                <td class="text-sm text-muted">2026-12-01</td>
+                <td class="col-actions">
+                  <button class="btn btn-sm" data-open-modal="viewModal">查看</button>
+                  <button class="btn btn-sm" data-trend="best-deal">趋势</button>
+                </td>
+              </tr>
+              <tr data-status="paused">
+                <td><span class="code">launch-week</span></td>
+                <td><span class="url" title="https://blog.example.com/2026/launch">https://blog.example.com/2026/launch</span></td>
+                <td class="text-sm">alice@example.com</td>
+                <td><span class="badge badge-paused">已暂停</span></td>
+                <td class="num">360</td>
+                <td class="text-sm text-muted">2026-08-19</td>
+                <td class="col-actions">
+                  <button class="btn btn-sm" data-open-modal="viewModal">查看</button>
+                  <button class="btn btn-sm" data-trend="launch-week">趋势</button>
+                </td>
+              </tr>
+              <tr data-status="expired">
+                <td><span class="code">old-event</span></td>
+                <td><span class="url" title="https://example.com/event/2025">https://example.com/event/2025</span></td>
+                <td class="text-sm">bob@example.com</td>
+                <td><span class="badge badge-expired">已过期</span></td>
+                <td class="num">2,910</td>
+                <td class="text-sm text-muted">2025-06-01</td>
+                <td class="col-actions">
+                  <button class="btn btn-sm" data-open-modal="viewModal">查看</button>
+                  <button class="btn btn-sm" data-trend="old-event">趋势</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="empty" data-when="empty" hidden>
+          <div class="art"><span data-icon="search" style="width:26px;height:26px;display:block;"></span></div>
+          <h3>没有匹配的短链</h3>
+          <p>换个关键词或清空状态筛选后再试。</p>
+        </div>
+
+        <div class="error-box" data-when="error" hidden>
+          <div class="code-big">!</div>
+          <h3 style="margin:10px 0 6px;">加载失败</h3>
+          <p class="text-muted text-sm">请稍后重试。</p>
+          <div class="mt-2"><button class="btn btn-primary" onclick="location.reload()">重新加载</button></div>
+        </div>
+
+        <div class="pager" data-when="normal">
+          <span>共 38,902 条 · 按创建时间倒序</span>
+          <div class="pages">
+            <button class="pg" disabled>‹</button>
+            <button class="pg on">1</button>
+            <button class="pg">2</button>
+            <button class="pg">3</button>
+            <button class="pg">›</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- 只读详情 -->
+<div class="modal-mask" id="viewModal" hidden>
+  <div class="modal modal-lg" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>短链详情 · <span class="code" id="mvCode">promo2024</span></h3>
+      <p class="sub">只读视图，不可编辑</p>
+    </div>
+    <div class="modal-body">
+      <dl class="kv" style="grid-template-columns:96px 1fr;gap:10px 14px;">
+        <dt>完整短链</dt><dd class="mono">https://s.example.com/promo2024</dd>
+        <dt>目标地址</dt><dd class="mono" style="font-size:12.5px;">https://example.com/campaign/spring-sale</dd>
+        <dt>归属用户</dt><dd>alice@example.com · <span class="mono text-xs">U-100231</span></dd>
+        <dt>状态</dt><dd><span class="badge badge-active">使用中</span></dd>
+        <dt>有效期</dt><dd>2027-03-01 00:00（不依赖会员）</dd>
+        <dt>累计点击</dt><dd>1,284</dd>
+        <dt>创建时间</dt><dd>2026-09-12 09:31</dd>
+      </dl>
+      <div class="alert alert-warn mt-2">
+        <span class="ico" data-icon="shield"></span>
+        <div>管理员无权修改目标地址或删除该短链。如内容违规，请到用户管理封禁所属账号。</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close-modal="viewModal">关闭</button>
+      <a class="btn btn-primary" href="admin-user-detail.html">查看归属用户</a>
+    </div>
+  </div>
+</div>
+
+
+<!-- 点击趋势 -->
+<div class="modal-mask" id="trendModal" hidden>
+  <div class="modal modal-lg" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>点击趋势 · <span class="code" id="trCode">promo2024</span></h3>
+      <p class="sub">最近 7 天按天聚合（数据来源：link_click_daily）</p>
+    </div>
+    <div class="modal-body">
+      <div class="spark" id="spark"></div>
+      <div class="flex justify-between text-sm text-muted mt-2">
+        <span>合计 <b id="trTotal">0</b> 次</span>
+        <span>单日峰值 <b id="trMax">0</b> 次</span>
+      </div>
+      <div class="alert mt-2" style="padding:9px 11px;">
+        <span class="ico" data-icon="info"></span>
+        <div class="text-xs">只读接口，不提供任何写入能力；无数据的日期按 0 补齐，保证趋势线连续。</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close-modal="trendModal">关闭</button>
+      <a class="btn btn-primary" href="admin-user-detail.html">查看归属用户</a>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+  window.PAGE_STATES = [
+    { key: 'normal', label: '正常' },
+    { key: 'loading', label: '加载中' },
+    { key: 'empty', label: '无结果' },
+    { key: 'error', label: '请求失败' }
+  ];
+
+  function applyView() {
+    var q = (document.getElementById('q').value || '').trim().toLowerCase();
+    var st = document.getElementById('statusSel').value;
+    document.querySelectorAll('#linkTable tbody tr').forEach(function (tr) {
+      var statusOk = st === 'all' || tr.getAttribute('data-status') === st;
+      var queryOk = !q || tr.textContent.toLowerCase().indexOf(q) !== -1;
+      tr.hidden = !(statusOk && queryOk);
+    });
+  }
+  document.getElementById('q').addEventListener('input', applyView);
+  document.getElementById('statusSel').addEventListener('change', applyView);
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-open-modal="viewModal"]');
+    if (!btn) return;
+    var tr = btn.closest('tr');
+    document.getElementById('mvCode').textContent = tr.querySelector('.code').textContent;
+  });
+
+  applyView();
+
+  var TREND = [120, 98, 143, 210, 187, 305, 221];
+  var TREND_DAYS = ['11-28', '11-29', '11-30', '12-01', '12-02', '12-03', '12-04'];
+  var trTotal = 0, trMax = 0;
+  TREND.forEach(function (v) { trTotal += v; if (v > trMax) trMax = v; });
+
+  function renderTrend() {
+    document.getElementById('spark').innerHTML = TREND.map(function (v, i) {
+      var h = Math.max(6, Math.round(v / trMax * 96));
+      return '<div class="bar"><b>' + v + '</b><i style="height:' + h + 'px"></i><span>' + TREND_DAYS[i] + '</span></div>';
+    }).join('');
+    document.getElementById('trTotal').textContent = trTotal;
+    document.getElementById('trMax').textContent = trMax;
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-trend]');
+    if (!b) return;
+    document.getElementById('trCode').textContent = b.getAttribute('data-trend');
+    renderTrend();
+    App.openModal('trendModal');
+  });
+</script>
+</body>
+</html>

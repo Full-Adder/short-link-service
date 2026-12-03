@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的短链 · 短链服务</title>
+<script>
+  /* 首屏主题：必须早于样式表执行，避免深色模式闪白 */
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search).get('theme');
+      var t = (q === 'dark' || q === 'light') ? q : localStorage.getItem('sl-theme');
+      if (t !== 'dark' && t !== 'light') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.style.colorScheme = t;
+    } catch (e) { /* 忽略隐私模式限制 */ }
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><span class="logo" data-icon="logo"></span> 短链服务</a>
+    <div class="nav-group">工作台</div>
+    <a class="nav-item" href="link-list.html"><span class="ico" data-icon="link"></span> 我的短链 <span class="count">87</span></a>
+    <a class="nav-item" href="link-create.html"><span class="ico" data-icon="plus"></span> 创建短链</a>
+    <a class="nav-item" href="link-restore.html"><span class="ico" data-icon="rotate"></span> 恢复短链</a>
+    <div class="nav-group">会员</div>
+    <a class="nav-item" href="vip-plans.html"><span class="ico" data-icon="crown"></span> VIP 会员</a>
+    <a class="nav-item" href="order-list.html"><span class="ico" data-icon="receipt"></span> 我的订单</a>
+    <a class="nav-item" href="account-settings.html"><span class="ico" data-icon="users"></span> 个人设置</a>
+    <div class="nav-group">演示</div>
+    <a class="nav-item" href="admin-users.html"><span class="ico" data-icon="shield"></span> 管理后台</a>
+    <a class="nav-item" href="index.html"><span class="ico" data-icon="grid"></span> 原型导航</a>
+    <div class="sidebar-foot">假数据 · 仅供交互对齐</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title"><h2>我的短链</h2><span class="badge badge-vip">VIP</span></div>
+      <div class="topbar-actions">
+        <a class="btn btn-primary" href="link-create.html"><span class="ico" data-icon="plus" style="width:15px;height:15px;"></span> 新建短链</a>
+        <div class="user-chip">
+          <span class="avatar">A</span>
+          <span class="text-sm">alice@example.com</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- 池位用量 -->
+      <section class="card" style="margin-bottom:18px;" data-when="normal loading empty error longtext">
+        <div class="card-body tight">
+          <div class="flex justify-between items-center" style="margin-bottom:10px;">
+            <div class="flex items-center gap-1">
+              <span class="text-sm" style="font-weight:600;">短码池</span>
+              <span class="text-sm text-muted">87 / 10000 已占用</span>
+              <span class="badge badge-brand no-dot">VIP 10000</span>
+            </div>
+            <div class="text-sm text-muted">已删除与已过期同样占用池位</div>
+          </div>
+          <div class="usage-bar" role="progressbar" aria-valuenow="87" aria-valuemin="0" aria-valuemax="10000">
+            <i style="width:0.87%;min-width:6px;"></i>
+          </div>
+        </div>
+      </section>
+
+      <!-- 筛选 -->
+      <section class="card">
+        <div class="card-head" style="border-bottom:0;padding-bottom:8px;" data-when="normal loading longtext">
+          <div class="tabs" style="margin-bottom:0;border-bottom:0;">
+            <button class="tab active" data-filter="active">使用中 <span class="text-xs text-muted">61</span></button>
+            <button class="tab" data-filter="paused">已暂停 <span class="text-xs text-muted">9</span></button>
+            <button class="tab" data-filter="expired">已过期 <span class="text-xs text-muted">14</span></button>
+            <button class="tab" data-filter="all">全部 <span class="text-xs text-muted">84</span></button>
+          </div>
+          <div style="width:260px;position:relative;">
+            <input class="input" id="search" placeholder="搜索短码或目标地址" style="padding-left:32px;">
+            <span class="ico" data-icon="search" style="position:absolute;left:10px;top:11px;width:14px;height:14px;color:#9ca3af;"></span>
+          </div>
+        </div>
+
+        <div class="text-xs text-muted" style="padding:0 18px 12px;" data-when="normal loading longtext">
+          已删除的短链不在列表中展示（仍占用池位），可前往 <a href="link-restore.html">恢复短链</a> 查看与恢复。
+        </div>
+
+        <!-- 加载态 -->
+        <div data-when="loading" hidden style="padding:18px;">          <div class="sk-line w40 skeleton" style="height:14px;"></div>
+          <div class="sk-line skeleton" style="height:44px;margin:14px 0;"></div>
+          <div class="sk-line skeleton" style="height:44px;margin:14px 0;"></div>
+          <div class="sk-line skeleton" style="height:44px;margin:14px 0;"></div>
+          <div class="sk-line skeleton" style="height:44px;margin:14px 0;"></div>
+        </div>
+
+        <!-- 列表 -->
+        <div class="table-wrap" data-when="normal longtext">
+          <table class="table" id="linkTable">
+            <thead>
+              <tr>
+                <th style="width:150px;">短码</th>
+                <th>目标地址</th>
+                <th style="width:96px;">状态</th>
+                <th style="width:126px;">有效期</th>
+                <th class="num" style="width:76px;">点击</th>
+                <th class="col-actions" style="width:250px;">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-status="active">
+                <td><span class="code">promo2024</span></td>
+                <td><span class="url" title="https://example.com/campaign/spring-sale">https://example.com/campaign/spring-sale</span></td>
+                <td><span class="badge badge-active">使用中</span></td>
+                <td class="nowrap text-sm">2027-03-01</td>
+                <td class="num">1,284</td>
+                <td class="col-actions">
+                  <button class="btn btn-sm" data-copy="https://s.example.com/promo2024">复制</button>
+                  <a class="btn btn-sm" href="link-detail.html">编辑</a>
+                  <button class="btn btn-sm btn-ghost" data-pause>暂停</button>
+                  <button class="btn btn-sm btn-ghost link-btn danger" data-del style="height:30px;padding:0 8px;">删除</button>
+                </td>
+              </tr>
+              <tr data-status="active">
+                <td><span class="code">aB3xK9q</span></td>
+                <td><span class="url" title="https://shop.example.com/item/10086">https://shop.example.com/item/10086</span></td>
+                <td><span class="badge badge-active">使用中</span></td>
+                <td class="nowrap text-sm">2026-03-05</td>
+                <td class="num">42</td>
+                <td class="col-actions">
+                  <button class="btn btn-sm" data-copy="https://s.example.com/aB3xK9q">复制</button>
+                  <a class="btn btn-sm" href="link-detail.html">编辑</a>
+                  <button class="btn btn-sm btn-ghost" data-pause>暂停</button>
+                  <button class="btn btn-sm btn-ghost link-btn danger" data-del style="height:30px;padding:0 8px;">删除</button>
+                </td>
+              </tr>
+              <tr data-status="paused">
+                <td><span class="code">launch-week</span></td>
+                <td><span class="url" title="https://blog.example.com/2026/launch">https://blog.example.com/2026/launch</span></td>
+                <td><span class="badge badge-paused">已暂停</span></td>
+                <td class="nowrap text-sm">2026-06-01</td>
+                <td class="num">360</td>
+                <td class="col-actions">
+                  <button class="btn btn-sm" data-copy="https://s.example.com/launch-week">复制</button>
+                  <a class="btn btn-sm" href="link-detail.html">编辑</a>
+                  <button class="btn btn-sm btn-ghost" data-pause>启用</button>
+                </td>
+              </tr>
+              <tr data-status="expired">
+                <td><span class="code">old-event</span></td>
+                <td><span class="url" title="https://example.com/event/2025">https://example.com/event/2025</span></td>
+                <td><span class="badge badge-expired">已过期</span></td>
+                <td class="nowrap text-sm text-warn">2025-12-01</td>
+                <td class="num">2,910</td>
+                <td class="col-actions">
+                  <a class="btn btn-sm" href="link-restore.html">续期 / 恢复</a>
+                  <a class="btn btn-sm" href="link-detail.html">编辑</a>
+                  <button class="btn btn-sm btn-ghost" disabled>暂停</button>
+                </td>
+              </tr>
+              <tr data-status="active">
+                <td><span class="code">spring-2026</span></td>
+                <td><span class="url" title="https://example.com/spring/2026">https://example.com/spring/2026</span></td>
+                <td><span class="badge badge-active">使用中</span></td>
+                <td class="nowrap text-sm">永久</td>
+                <td class="num">318</td>
+                <td class="col-actions">
+                  <button class="btn btn-sm" data-copy="https://s.example.com/spring-2026">复制</button>
+                  <a class="btn btn-sm" href="link-detail.html">编辑</a>
+                  <button class="btn btn-sm btn-ghost" data-pause>暂停</button>
+                  <button class="btn btn-sm btn-ghost link-btn danger" data-del style="height:30px;padding:0 8px;">删除</button>
+                </td>
+              </tr>
+              <tr data-status="active">
+                <td><span class="code">k7Pq2Mn</span></td>
+                <td><span class="url" title="https://github.com/example/repo/releases">https://github.com/example/repo/releases</span></td>
+                <td><span class="badge badge-active">使用中</span></td>
+                <td class="nowrap text-sm">2026-12-11</td>
+                <td class="num">96</td>
+                <td class="col-actions">
+                  <button class="btn btn-sm" data-copy="https://s.example.com/k7Pq2Mn">复制</button>
+                  <a class="btn btn-sm" href="link-detail.html">编辑</a>
+                  <button class="btn btn-sm btn-ghost" data-pause>暂停</button>
+                  <button class="btn btn-sm btn-ghost link-btn danger" data-del style="height:30px;padding:0 8px;">删除</button>
+                </td>
+              </tr>
+              <tr data-status="active">
+                <td><span class="code">docs-2026</span></td>
+                <td><span class="url" title="https://docs.example.com/guide/getting-started">https://docs.example.com/guide/getting-started</span></td>
+                <td><span class="badge badge-active">使用中</span></td>
+                <td class="nowrap text-sm">2027-02-18</td>
+                <td class="num">57</td>
+                <td class="col-actions">
+                  <button class="btn btn-sm" data-copy="https://s.example.com/docs-2026">复制</button>
+                  <a class="btn btn-sm" href="link-detail.html">编辑</a>
+                  <button class="btn btn-sm btn-ghost" data-pause>暂停</button>
+                  <button class="btn btn-sm btn-ghost link-btn danger" data-del style="height:30px;padding:0 8px;">删除</button>
+                </td>
+              </tr>
+              <tr data-status="active" data-when="longtext" hidden>
+                <td><span class="code">ReadMe-long</span></td>
+                <td>
+                  <div class="url url-wrap" style="max-width:100%;">
+                    https://www.example.com/research/2026/q4/report?utm_source=newsletter&utm_medium=email&utm_campaign=quarterly-report&session=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c
+                  </div>
+                  <div class="text-xs text-muted">超长目标地址：列表内换行展示，不截断，避免用户误删参数</div>
+                </td>
+                <td><span class="badge badge-active">使用中</span></td>
+                <td class="nowrap text-sm">永久</td>
+                <td class="num">3</td>
+                <td class="col-actions">
+                  <button class="btn btn-sm" data-copy="https://s.example.com/ReadMe-long">复制</button>
+                  <a class="btn btn-sm" href="link-detail.html">编辑</a>
+                  <button class="btn btn-sm btn-ghost" data-pause>暂停</button>
+                  <button class="btn btn-sm btn-ghost link-btn danger" data-del style="height:30px;padding:0 8px;">删除</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 空态 -->
+        <div class="empty" data-when="empty" hidden>
+          <div class="art"><span data-icon="link" style="width:26px;height:26px;display:block;"></span></div>
+          <h3>还没有短链</h3>
+          <p>把长链接粘进来，10 秒拥有一条短链。免费额度 100 个池位，够用很久。</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="link-create.html">创建第一条短链</a>
+            <a class="btn" href="vip-plans.html">了解 VIP</a>
+          </div>
+        </div>
+
+        <!-- 失败态 -->
+        <div class="error-box" data-when="error" hidden>
+          <div class="code-big">!</div>
+          <h3 style="margin:10px 0 6px;">短链列表加载失败</h3>
+          <p class="text-muted text-sm">网络请求超时，请检查网络后重试。若持续失败请联系管理员。</p>
+          <div class="mt-2"><button class="btn btn-primary" onclick="location.reload()">重新加载</button></div>
+        </div>
+
+        <div class="pager" data-when="normal longtext">
+          <span id="pagerInfo">共 61 条 · 每页 20 条</span>
+          <div class="pages">
+            <button class="pg" disabled>‹</button>
+            <button class="pg on">1</button>
+            <button class="pg">2</button>
+            <button class="pg">3</button>
+            <button class="pg">4</button>
+            <button class="pg">5</button>
+            <button class="pg">›</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- 删除确认 -->
+<div class="modal-mask" id="delModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="delTitle">
+    <div class="modal-head">
+      <h3 id="delTitle">删除这条短链？</h3>
+      <p class="sub">删除后立即失效（访问返回 410），但短码会永久保留在你的池子里，不会被其他人占用。</p>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-warn">
+        <span class="ico" data-icon="info"></span>
+        <div>池位不会因此释放。删除后的短码可在「恢复短链」中重新启用。</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close-modal="delModal">取消</button>
+      <button class="btn btn-danger" id="delConfirm">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+  window.PAGE_STATES = [
+    { key: 'normal', label: '正常' },
+    { key: 'loading', label: '加载中' },
+    { key: 'empty', label: '空数据' },
+    { key: 'error', label: '请求失败' },
+    { key: 'longtext', label: '超长文本' }
+  ];
+
+  var pendingRow = null;
+
+  // 筛选 + 搜索（默认只看「使用中」，已删除的短链归「恢复短链」页）
+  var currentFilter = 'active';
+  var COUNTS = { active: 61, paused: 9, expired: 14, all: 84 };
+
+  function matchStateAttr(tr) {
+    var dw = tr.getAttribute('data-when');
+    if (!dw) return true;
+    return dw.split(/\s+/).indexOf(App.state) !== -1;
+  }
+
+  function applyView() {
+    var q = (document.getElementById('search').value || '').trim().toLowerCase();
+    var visible = 0;
+    document.querySelectorAll('#linkTable tbody tr').forEach(function (tr) {
+      var statusOk = currentFilter === 'all' || tr.getAttribute('data-status') === currentFilter;
+      var queryOk = !q || tr.textContent.toLowerCase().indexOf(q) !== -1;
+      var show = statusOk && queryOk && matchStateAttr(tr);
+      tr.hidden = !show;
+      if (show) visible++;
+    });
+    var info = document.getElementById('pagerInfo');
+    if (info) {
+      info.textContent = q
+        ? '命中 ' + visible + ' 条'
+        : '共 ' + COUNTS[currentFilter] + ' 条 · 每页 20 条';
+    }
+  }
+
+  document.querySelectorAll('.tab[data-filter]').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      document.querySelectorAll('.tab[data-filter]').forEach(function (t) { t.classList.remove('active'); });
+      tab.classList.add('active');
+      currentFilter = tab.getAttribute('data-filter');
+      applyView();
+    });
+  });
+
+  document.getElementById('search').addEventListener('input', applyView);
+
+  applyView();
+
+  // 暂停 / 启用
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-pause]');
+    if (!btn) return;
+    var tr = btn.closest('tr');
+    var badge = tr.querySelector('.badge');
+    var paused = tr.getAttribute('data-status') === 'paused';
+    if (paused) {
+      tr.setAttribute('data-status', 'active');
+      badge.className = 'badge badge-active';
+      badge.textContent = '使用中';
+      btn.textContent = '暂停';
+      App.toast('已启用，跳转立即恢复', 'success');
+    } else {
+      tr.setAttribute('data-status', 'paused');
+      badge.className = 'badge badge-paused';
+      badge.textContent = '已暂停';
+      btn.textContent = '启用';
+      App.toast('已暂停，访问将返回 404', 'warn');
+    }
+  });
+
+  // 删除
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-del]');
+    if (!btn) return;
+    pendingRow = btn.closest('tr');
+    App.openModal('delModal');
+  });
+
+  document.getElementById('delConfirm').addEventListener('click', function () {
+    if (pendingRow) { pendingRow.remove(); pendingRow = null; }
+    App.closeModal('delModal');
+    App.toast('已删除，短码仍保留在你的池位中', 'success');
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>用户详情 · 管理后台</title>
+<script>
+  /* 首屏主题：必须早于样式表执行，避免深色模式闪白 */
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search).get('theme');
+      var t = (q === 'dark' || q === 'light') ? q : localStorage.getItem('sl-theme');
+      if (t !== 'dark' && t !== 'light') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.style.colorScheme = t;
+    } catch (e) { /* 忽略隐私模式限制 */ }
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><span class="logo logo-admin" data-icon="logo"></span> 管理后台</a>
+    <div class="nav-group">运营</div>
+    <a class="nav-item" href="admin-dashboard.html"><span class="ico" data-icon="grid"></span> 概览</a>
+    <a class="nav-item" href="admin-users.html"><span class="ico" data-icon="users"></span> 用户管理</a>
+    <a class="nav-item" href="admin-orders.html"><span class="ico" data-icon="receipt"></span> 订单查询</a>
+    <a class="nav-item" href="admin-links.html"><span class="ico" data-icon="link"></span> 短链监管（只读）</a>
+    <div class="nav-group">切换</div>
+    <a class="nav-item" href="link-list.html"><span class="ico" data-icon="external"></span> 用户端</a>
+    <a class="nav-item" href="index.html"><span class="ico" data-icon="grid"></span> 原型导航</a>
+    <div class="sidebar-foot">管理员：admin@short.example.com</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <a class="btn btn-sm btn-ghost" href="admin-users.html">‹ 返回</a>
+        <h2 style="margin-left:4px;">用户详情</h2>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-danger" data-open-modal="banModal">封禁用户</button>
+        <div class="user-chip"><span class="avatar avatar-admin">管</span><span class="text-sm">admin</span></div>
+      </div>
+    </header>
+
+    <main class="content content-wide">
+
+      <div data-when="loading" hidden>
+        <div class="card"><div class="card-body">
+          <div class="sk-line w40 skeleton" style="height:20px;"></div>
+          <div class="sk-line skeleton" style="height:38px;margin-top:16px;"></div>
+          <div class="sk-line skeleton" style="height:38px;"></div>
+        </div></div>
+      </div>
+
+      <div class="card" data-when="error" hidden>
+        <div class="error-box">
+          <div class="code-big">!</div>
+          <h3 style="margin:10px 0 6px;">用户不存在</h3>
+          <p class="text-muted text-sm">该用户可能已被删除，或 ID 不正确。</p>
+          <div class="mt-2"><a class="btn btn-primary" href="admin-users.html">返回列表</a></div>
+        </div>
+      </div>
+
+      <div data-when="normal" hidden>
+
+        <!-- 用户头部 -->
+        <section class="card mb-2">
+          <div class="card-body">
+            <div class="flex justify-between items-center">
+              <div class="flex items-center gap-2">
+                <span class="avatar" style="width:44px;height:44px;flex:0 0 44px;font-size:16px;">A</span>
+                <div>
+                  <div class="flex items-center gap-1">
+                    <h2 style="font-size:18px;">alice@example.com</h2>
+                    <span class="badge badge-vip" id="topVipBadge">VIP</span>
+                    <span class="badge badge-active">账号正常</span>
+                  </div>
+                  <div class="text-sm text-muted mt-1">用户 ID <span class="mono">U-100231</span> · 注册于 2026-03-12 · 最近登录 2026-12-03 23:41</div>
+                </div>
+              </div>
+              <button class="btn btn-primary" data-open-modal="vipModal">调整 VIP</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="grid" style="grid-template-columns:minmax(0,1.5fr) minmax(320px,.9fr);align-items:start;">
+
+          <div>
+            <!-- 会员信息 -->
+            <section class="card">
+              <div class="card-head"><h2>会员状态</h2></div>
+              <div class="card-body">
+                <dl class="kv" style="grid-template-columns:110px 1fr;">
+                  <dt>当前等级</dt><dd><span class="badge badge-vip" id="levelText">VIP</span></dd>
+                  <dt>会员到期</dt><dd class="mono" id="expireText">2027-06-04 00:20</dd>
+                  <dt>剩余时长</dt><dd>18 天</dd>
+                  <dt>短码池位</dt><dd>87 / 10000</dd>
+                </dl>
+                <div class="alert mt-2" style="margin-top:14px;">
+                  <span class="ico" data-icon="info"></span>
+                  <div>管理员只能调整会员等级与到期时间，<b>不能修改或删除用户短链</b>。</div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 短链（只读） -->
+            <section class="card">
+              <div class="card-head">
+                <h2>短链列表（只读）</h2>
+                <span class="text-sm text-muted">共 87 条</span>
+              </div>
+              <div class="table-wrap">
+                <table class="table table-compact">
+                  <thead><tr><th style="width:130px;">短码</th><th>目标地址</th><th style="width:90px;">状态</th><th class="num" style="width:70px;">点击</th></tr></thead>
+                  <tbody>
+                    <tr><td><span class="code">promo2024</span></td><td><span class="url">https://example.com/campaign/spring-sale</span></td><td><span class="badge badge-active">使用中</span></td><td class="num">1,284</td></tr>
+                    <tr><td><span class="code">aB3xK9q</span></td><td><span class="url">https://shop.example.com/item/10086</span></td><td><span class="badge badge-active">使用中</span></td><td class="num">42</td></tr>
+                    <tr><td><span class="code">launch-week</span></td><td><span class="url">https://blog.example.com/2026/launch</span></td><td><span class="badge badge-paused">已暂停</span></td><td class="num">360</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="card-foot">
+                <span class="text-sm text-muted">只读视图：管理员无编辑权限</span>
+                <a class="btn btn-sm" href="link-list.html">在用户端查看</a>
+              </div>
+            </section>
+
+            <!-- 订单 -->
+            <section class="card">
+              <div class="card-head">
+                <h2>订单记录</h2>
+                <a class="text-sm" href="admin-orders.html">查看全部</a>
+              </div>
+              <div class="table-wrap">
+                <table class="table table-compact">
+                  <thead><tr><th style="width:180px;">订单号</th><th style="width:110px;">套餐</th><th class="num" style="width:90px;">金额</th><th style="width:90px;">状态</th><th style="width:140px;">时间</th></tr></thead>
+                  <tbody>
+                    <tr><td class="mono text-sm">SL20261115000911</td><td>年付</td><td class="num">¥199.00</td><td><span class="badge badge-active">已支付</span></td><td class="text-sm text-muted">2026-11-15 10:22</td></tr>
+                    <tr><td class="mono text-sm">SL20260819000112</td><td>月付</td><td class="num">¥19.90</td><td><span class="badge badge-active">已支付</span></td><td class="text-sm text-muted">2026-08-19 09:03</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <!-- 会员变更历史 -->
+          <aside>
+            <section class="card">
+              <div class="card-head"><h2>会员变更历史</h2><span class="badge badge-beta no-dot">留痕</span></div>
+              <div class="card-body">
+                <div class="timeline">
+                  <div class="item">
+                    <span class="dot" style="background:#f59e0b;"></span>
+                    <div class="body">
+                      <div class="t">管理员手动调整</div>
+                      <div class="m">2026-11-15 10:40 · admin</div>
+                      <div class="m mt-1">免费 → VIP（2027-06-04）</div>
+                      <div class="m">原因：支付成功但回调丢失，人工补单</div>
+                    </div>
+                  </div>
+                  <div class="item">
+                    <span class="dot"></span>
+                    <div class="body">
+                      <div class="t">购买年付会员</div>
+                      <div class="m">2026-11-15 10:22 · 系统</div>
+                    </div>
+                  </div>
+                  <div class="item">
+                    <span class="dot" style="background:#d1d5db;"></span>
+                    <div class="body">
+                      <div class="t">注册</div>
+                      <div class="m">2026-03-12 14:08</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><h3>风险提示</h3></div>
+              <div class="card-body">
+                <p class="text-sm text-muted">该用户 7 天内创建 42 条短链，其中 6 条指向同一域名。如需处置，请使用封禁并填写原因。</p>
+              </div>
+            </section>
+          </aside>
+
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- 调整 VIP -->
+<div class="modal-mask" id="vipModal" hidden>
+  <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="vipTitle">
+    <div class="modal-head">
+      <h3 id="vipTitle">调整会员</h3>
+      <p class="sub">变更会立即生效并写入操作日志，请如实填写原因。</p>
+    </div>
+    <div class="modal-body">
+      <div class="grid grid-2" style="gap:12px;">
+        <div class="field" style="margin-bottom:0;">
+          <label>当前等级</label>
+          <div class="input" style="display:flex;align-items:center;gap:8px;background:#fafbfc;color:var(--muted);">
+            <span class="badge badge-vip no-dot" style="height:19px;">VIP</span>
+            <span class="text-sm">仅可延长，不可降级</span>
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="vipExpire">新的到期时间<span class="req">*</span></label>
+          <input class="input" id="vipExpire" type="datetime-local" value="2027-06-04T00:20">
+        </div>
+      </div>
+
+      <div class="field mt-2">
+        <label for="vipReason">调整原因<span class="req">*</span></label>
+        <textarea class="textarea" id="vipReason" placeholder="例如：支付成功但回调丢失，人工补单 / 客服补偿 7 天"></textarea>
+        <div class="hint">该原因会展示在用户详情与审计日志中</div>
+      </div>
+
+      <div class="alert alert-warn">
+        <span class="ico" data-icon="warn"></span>
+        <div>只能<b>延长或开通</b>，不能降级（BR-58）。若新时间早于当前到期时间，请改用封禁。若用户在其他渠道同时支付，请先核对订单再改。</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close-modal="vipModal">取消</button>
+      <button class="btn btn-primary" id="vipConfirm">确认延长</button>
+    </div>
+  </div>
+</div>
+
+<!-- 封禁 -->
+<div class="modal-mask" id="banModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>封禁 alice@example.com？</h3>
+      <p class="sub">封禁后该用户立即无法登录，名下短链全部失效（404）。</p>
+    </div>
+    <div class="modal-body">
+      <div class="field" style="margin-bottom:0;">
+        <label for="banReason2">封禁原因<span class="req">*</span></label>
+        <textarea class="textarea" id="banReason2" placeholder="必填，将写入审计日志"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close-modal="banModal">取消</button>
+      <button class="btn btn-danger" id="banConfirm2">确认封禁</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+  window.PAGE_STATES = [
+    { key: 'normal', label: '正常' },
+    { key: 'loading', label: '加载中' },
+    { key: 'error', label: '用户不存在' }
+  ];
+
+  document.getElementById('vipConfirm').addEventListener('click', function () {
+    var reason = document.getElementById('vipReason');
+    var expire = document.getElementById('vipExpire');
+    if (!reason.value.trim()) {
+      reason.classList.add('invalid');
+      App.toast('必须填写调整原因', 'error');
+      return;
+    }
+    reason.classList.remove('invalid');
+
+    document.getElementById('expireText').textContent = expire.value.replace('T', ' ');
+
+    App.closeModal('vipModal');
+    App.toast('到期时间已更新，变更已记录（操作人 admin）', 'success');
+  });
+
+  document.getElementById('banConfirm2').addEventListener('click', function () {
+    var reason = document.getElementById('banReason2');
+    if (!reason.value.trim()) {
+      reason.classList.add('invalid');
+      App.toast('必须填写封禁原因', 'error');
+      return;
+    }
+    App.closeModal('banModal');
+    App.toast('已封禁，名下短链已全部失效', 'success');
+  });
+</script>
+</body>
+</html>

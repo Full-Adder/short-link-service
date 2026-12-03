@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>创建短链 · 短链服务</title>
+<script>
+  /* 首屏主题：必须早于样式表执行，避免深色模式闪白 */
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search).get('theme');
+      var t = (q === 'dark' || q === 'light') ? q : localStorage.getItem('sl-theme');
+      if (t !== 'dark' && t !== 'light') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.style.colorScheme = t;
+    } catch (e) { /* 忽略隐私模式限制 */ }
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><span class="logo" data-icon="logo"></span> 短链服务</a>
+    <div class="nav-group">工作台</div>
+    <a class="nav-item" href="link-list.html"><span class="ico" data-icon="link"></span> 我的短链 <span class="count">87</span></a>
+    <a class="nav-item" href="link-create.html"><span class="ico" data-icon="plus"></span> 创建短链</a>
+    <a class="nav-item" href="link-restore.html"><span class="ico" data-icon="rotate"></span> 恢复短链</a>
+    <div class="nav-group">会员</div>
+    <a class="nav-item" href="vip-plans.html"><span class="ico" data-icon="crown"></span> VIP 会员</a>
+    <a class="nav-item" href="order-list.html"><span class="ico" data-icon="receipt"></span> 我的订单</a>
+    <a class="nav-item" href="account-settings.html"><span class="ico" data-icon="users"></span> 个人设置</a>
+    <div class="nav-group">演示</div>
+    <a class="nav-item" href="admin-users.html"><span class="ico" data-icon="shield"></span> 管理后台</a>
+    <a class="nav-item" href="index.html"><span class="ico" data-icon="grid"></span> 原型导航</a>
+    <div class="sidebar-foot">假数据 · 仅供交互对齐</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h2>创建短链</h2>
+        <span class="badge badge-vip" data-when-vip hidden>VIP</span>
+        <span class="badge badge-beta" data-when-free>免费版</span>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn" href="link-list.html">返回列表</a>
+        <div class="user-chip"><span class="avatar">A</span><span class="text-sm">alice@example.com</span></div>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- 无权限 / 未登录 -->
+      <div class="card" data-state="forbidden" hidden>
+        <div class="empty">
+          <div class="art"><span data-icon="shield" style="width:26px;height:26px;display:block;"></span></div>
+          <h3>需要登录后才能创建短链</h3>
+          <p>你的登录状态已失效（access token 已过期且 refresh token 无效）。</p>
+          <div class="actions"><a class="btn btn-primary" href="auth-login.html">去登录</a></div>
+        </div>
+      </div>
+
+      <!-- 请求失败 -->
+      <div class="card" data-state="error" hidden>
+        <div class="error-box">
+          <div class="code-big">!</div>
+          <h3 style="margin:10px 0 6px;">创建失败</h3>
+          <p class="text-muted text-sm">服务暂时不可用，你的输入已保留，请稍后重试。</p>
+          <div class="mt-2"><button class="btn btn-primary" onclick="location.reload()">重试</button></div>
+        </div>
+      </div>
+
+      <div class="grid" style="grid-template-columns:minmax(0,1.5fr) minmax(300px,.9fr);align-items:start;" data-when="normal vip poolfull">
+
+        <!-- 左侧表单 -->
+        <section class="card">
+          <div class="card-head">
+            <h2>链接信息</h2>
+            <span class="text-sm text-muted">带 <span class="req">*</span> 为必填</span>
+          </div>
+          <div class="card-body">
+
+            <!-- 池满提示（提交后出现） -->
+            <div class="alert alert-warn" data-state="poolfull" hidden style="margin-bottom:18px;">
+              <span class="ico" data-icon="warn"></span>
+              <div>
+                <span class="alert-title">池位已满，本次将复用你最早失效的短码</span><br>
+                你的 100 个池位已被占满（含已删除与已过期）。系统会取最早失效的那一条（短码 <span class="code">old-event</span>，2025-12-01 过期），把它的短码 <span class="code">old-event</span> 复用于本次新建，<b>原目标地址将被覆盖且不可恢复</b>。
+                <div class="mt-1"><a href="vip-plans.html">开通 VIP 获得 10000 个池位 →</a></div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="url">目标地址<span class="req">*</span></label>
+              <textarea class="textarea" id="url" placeholder="https://example.com/very/long/path?utm_source=..."
+                rows="3">https://example.com/campaign/spring-sale-2026?utm_source=wechat&utm_medium=social</textarea>
+              <div class="flex justify-between items-center">
+                <div class="hint">仅支持 http / https，最长 2048 字符；系统不会预先探测目标是否可访问</div>
+                <div class="hint mono" id="urlCount">72 / 2048</div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>短码类型</label>
+              <div class="radio-cards">
+                <label class="radio-card active" data-code-type="random">
+                  <input type="radio" name="codeType" value="random" checked>
+                  <span class="t">随机短码</span>
+                  <span class="d">系统生成 7 位</span>
+                </label>
+                <label class="radio-card" data-code-type="custom" id="customCard">
+                  <input type="radio" name="codeType" value="custom">
+                  <span class="t">自定义短码 <span class="badge badge-vip no-dot" style="height:17px;font-size:10px;">VIP</span></span>
+                  <span class="d">8–20 位可读短码</span>
+                </label>
+              </div>
+              <div class="hint" id="customLockedHint" hidden>自定义短码是 VIP 专属能力，<a href="vip-plans.html">升级后可解锁</a>。</div>
+            </div>
+
+            <div class="field" id="customField" hidden>
+              <label for="code">自定义短码<span class="req">*</span></label>
+              <div class="input-group">
+                <span class="addon">https://s.example.com/</span>
+                <input class="input only-suffix" id="code" placeholder="spring-2026" maxlength="20" autocomplete="off">
+              </div>
+              <div class="hint">8–20 位，仅允许字母、数字、下划线、连字符；<b>区分大小写</b>，创建后不可修改</div>
+            </div>
+
+            <div class="field">
+              <label>有效期</label>
+              <div class="radio-cards">
+                <label class="radio-card"><input type="radio" name="expiry" value="7d"><span class="t">1 周</span><span class="d">短期分享</span></label>
+                <label class="radio-card active"><input type="radio" name="expiry" value="1m" checked><span class="t">1 个月</span><span class="d">常用</span></label>
+                <label class="radio-card"><input type="radio" name="expiry" value="3m"><span class="t">3 个月</span><span class="d">免费可续期</span></label>
+                <label class="radio-card locked" id="foreverCard">
+                  <input type="radio" name="expiry" value="forever" disabled>
+                  <span class="t">不过期 <span class="badge badge-vip no-dot" style="height:17px;font-size:10px;">VIP</span></span>
+                  <span class="d">需保持 VIP</span>
+                </label>
+              </div>
+              <div class="hint" id="foreverHint">「不过期」并非一劳永逸：会员失效后短链会暂停，续费后自动恢复。</div>
+            </div>
+
+            <div class="field">
+              <label for="remark">备注</label>
+              <input class="input" id="remark" placeholder="例如：春季活动主会场（仅自己可见）" maxlength="50">
+            </div>
+
+          </div>
+          <div class="card-foot">
+            <span class="text-sm text-muted" id="quotaText">当前池位：87 / 100</span>
+            <div class="flex gap-1">
+              <a class="btn" href="link-list.html">取消</a>
+              <button class="btn btn-primary" id="submitBtn">创建短链</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 右侧预览 -->
+        <aside>
+          <section class="card">
+            <div class="card-head"><h3>实时预览</h3></div>
+            <div class="card-body">
+              <div class="text-xs text-muted mb-1">短链地址</div>
+              <div class="code" id="previewCode" style="display:block;padding:9px 11px;font-size:13px;">s.example.com/<span id="previewSlug" style="color:#9ca3af;">随机生成</span></div>
+              <div class="text-xs text-muted mt-2 mb-1">将跳转到</div>
+              <div class="url url-wrap" id="previewUrl" style="max-width:100%;">https://example.com/campaign/spring-sale-2026?utm_source=wechat&utm_medium=social</div>
+
+              <div class="divider">有效期</div>
+              <div class="flex justify-between text-sm">
+                <span class="text-muted">创建时刻</span><span class="mono">2026-12-04 00:20</span>
+              </div>
+              <div class="flex justify-between text-sm mt-1">
+                <span class="text-muted">到期时刻</span><span class="mono" id="previewExpiry">2027-01-04 00:20</span>
+              </div>
+              <div class="flex justify-between text-sm mt-1" id="foreverRow" hidden>
+                <span class="text-muted">到期时刻</span><span class="text-warn">不过期（依赖 VIP 状态）</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h3>规则速查</h3></div>
+            <div class="card-body" style="padding-top:8px;">
+              <ul class="text-sm text-muted" style="padding-left:16px;margin:0;line-height:2;">
+                <li>短码全局唯一，永不分配给别人</li>
+                <li>短码创建后不可修改</li>
+                <li>删除不释放池位，可随时恢复</li>
+                <li>到期后返回 410，仅 3 月档可续期（到期前 15 天）</li>
+                <li>免费用户 3 月档最多续期 2 次</li>
+              </ul>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- 创建成功 -->
+<div class="modal-mask" id="okModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h3>短链已创建</h3>
+      <p class="sub" id="okSub">访问者会被 302 跳转到你设置的目标地址。</p>
+    </div>
+    <div class="modal-body">
+      <div class="input-group">
+        <span class="addon">https://</span>
+        <input class="input mono" id="okUrl" readonly value="s.example.com/promo2026">
+      </div>
+      <div class="alert alert-success mt-2" id="okReuse" hidden>
+        <span class="ico" data-icon="info"></span>
+        <div>本次复用了旧短码 <span class="code">old-event</span>，原目标地址已被覆盖。</div>
+      </div>
+      <div class="alert mt-2">
+        <span class="ico" data-icon="info"></span>
+        <div>新建的短链会立即生效，缓存通常在 1 秒内可访问。</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close-modal="okModal">继续创建</button>
+      <button class="btn" id="okCopy">复制</button>
+      <a class="btn btn-primary" href="link-list.html">查看列表</a>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+  window.PAGE_STATES = [
+    { key: 'normal', label: '免费用户' },
+    { key: 'vip', label: 'VIP 用户' },
+    { key: 'poolfull', label: '池满复用' },
+    { key: 'forbidden', label: '未登录' },
+    { key: 'error', label: '请求失败' }
+  ];
+
+  var isVip = App.state === 'vip' || App.state === 'poolfull';
+  var RESERVED = ['admin','api','login','logout','register','refresh','static','assets','health','s','u','vip','pay','order','docs'];
+  var CODE_RE = /^[A-Za-z0-9_-]{8,20}$/;
+
+  // 按身份切换可见性
+  document.querySelectorAll('[data-when-vip]').forEach(function (el) { el.hidden = !isVip; });
+  document.querySelectorAll('[data-when-free]').forEach(function (el) { el.hidden = isVip; });
+
+  var customCard = document.getElementById('customCard');
+  var foreverCard = document.getElementById('foreverCard');
+  var foreverInput = foreverCard.querySelector('input');
+  if (isVip) {
+    customCard.classList.remove('locked');
+    foreverCard.classList.remove('locked');
+    foreverInput.disabled = false;
+    document.getElementById('quotaText').textContent = '当前池位：87 / 10000';
+  } else {
+    customCard.classList.add('locked');
+    customCard.querySelector('input').disabled = true;
+    foreverInput.disabled = true;
+  }
+  // 锁定提示只对免费用户展示
+  document.getElementById('customLockedHint').hidden = isVip;
+
+  // 短码类型切换
+  document.querySelectorAll('[data-code-type]').forEach(function (card) {
+    card.addEventListener('click', function () {
+      if (!isVip && card.getAttribute('data-code-type') === 'custom') {
+        App.toast('自定义短码是 VIP 专属，升级后可用', 'warn');
+        return;
+      }
+      document.querySelectorAll('[data-code-type]').forEach(function (c) { c.classList.remove('active'); });
+      card.classList.add('active');
+      card.querySelector('input').checked = true;
+      var isCustom = card.getAttribute('data-code-type') === 'custom';
+      document.getElementById('customField').hidden = !isCustom;
+      document.getElementById('customLockedHint').hidden = isCustom || !isVip;
+      if (isCustom) document.getElementById('code').focus();
+      updatePreview();
+    });
+  });
+
+  // 有效期切换
+  document.querySelectorAll('input[name="expiry"]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      document.querySelectorAll('input[name="expiry"]').forEach(function (x) {
+        x.closest('.radio-card').classList.toggle('active', x.checked);
+      });
+      updatePreview();
+    });
+  });
+
+  function fmt(d) {
+    var p = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function updatePreview() {
+    var url = document.getElementById('url').value.trim();
+    document.getElementById('previewUrl').textContent = url || '（尚未填写目标地址）';
+    document.getElementById('urlCount').textContent = url.length + ' / 2048';
+
+    var el = document.querySelector('input[name="expiry"]:checked');
+    var v = el ? el.value : '1m';
+    var d = new Date(2026, 11, 4, 0, 20);
+    var forever = v === 'forever';
+    if (v === '7d') d.setDate(d.getDate() + 7);
+    if (v === '1m') d.setMonth(d.getMonth() + 1);
+    if (v === '3m') d.setMonth(d.getMonth() + 3);
+    document.getElementById('previewExpiry').textContent = fmt(d);
+    document.getElementById('previewExpiry').closest('.flex').hidden = forever;
+    document.getElementById('foreverRow').hidden = !forever;
+
+    var codeMode = document.querySelector('input[name="codeType"]:checked').value;
+    var slug = document.getElementById('previewSlug');
+    if (codeMode === 'custom') {
+      var c = document.getElementById('code').value.trim();
+      slug.textContent = c || '自定义短码';
+      slug.style.color = c ? '#312e81' : '#9ca3af';
+    } else {
+      slug.textContent = '随机生成';
+      slug.style.color = '#9ca3af';
+    }
+  }
+
+  document.getElementById('url').addEventListener('input', updatePreview);
+  document.getElementById('code').addEventListener('input', updatePreview);
+
+  // 提交
+  document.getElementById('submitBtn').addEventListener('click', function () {
+    var urlEl = document.getElementById('url');
+    var codeEl = document.getElementById('code');
+    [urlEl, codeEl].forEach(App.clearInvalid);
+    var url = urlEl.value.trim();
+    if (!url) { App.setInvalid(urlEl, '目标地址不能为空'); return; }
+    if (!/^https?:\/\//i.test(url)) { App.setInvalid(urlEl, '必须以 http:// 或 https:// 开头'); return; }
+    if (url.length > 2048) { App.setInvalid(urlEl, '目标地址不能超过 2048 字符'); return; }
+
+    var mode = document.querySelector('input[name="codeType"]:checked').value;
+    var code = '';
+    if (mode === 'custom') {
+      code = codeEl.value.trim();
+      if (!CODE_RE.test(code)) {
+        App.setInvalid(codeEl, '需 8–20 位，且只能包含字母、数字、下划线、连字符');
+        return;
+      }
+      if (RESERVED.indexOf(code.toLowerCase()) !== -1) {
+        App.setInvalid(codeEl, '该短码为系统保留字，请换一个');
+        return;
+      }
+      if (code.toLowerCase() === 'promo2024') {
+        App.setInvalid(codeEl, '该短码已被占用（含他人已删除的短码）');
+        return;
+      }
+    }
+
+    var finalCode = code || 'k7Pq2Mn';
+    var reuse = App.state === 'poolfull';
+    document.getElementById('okUrl').value = 's.example.com/' + finalCode;
+    document.getElementById('okSub').textContent = reuse
+      ? '池位已满，本次复用了你最早失效的短码。'
+      : '访问者会被 302 跳转到你设置的目标地址。';
+    document.getElementById('okReuse').hidden = !reuse;
+    App.openModal('okModal');
+  });
+
+  document.getElementById('okCopy').addEventListener('click', function () {
+    App.copy('https://' + document.getElementById('okUrl').value);
+    App.closeModal('okModal');
+  });
+
+  updatePreview();
+</script>
+</body>
+</html>

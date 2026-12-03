@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>恢复短链 · 短链服务</title>
+<script>
+  /* 首屏主题：必须早于样式表执行，避免深色模式闪白 */
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search).get('theme');
+      var t = (q === 'dark' || q === 'light') ? q : localStorage.getItem('sl-theme');
+      if (t !== 'dark' && t !== 'light') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.style.colorScheme = t;
+    } catch (e) { /* 忽略隐私模式限制 */ }
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><span class="logo" data-icon="logo"></span> 短链服务</a>
+    <div class="nav-group">工作台</div>
+    <a class="nav-item" href="link-list.html"><span class="ico" data-icon="link"></span> 我的短链 <span class="count">87</span></a>
+    <a class="nav-item" href="link-create.html"><span class="ico" data-icon="plus"></span> 创建短链</a>
+    <a class="nav-item" href="link-restore.html"><span class="ico" data-icon="rotate"></span> 恢复短链</a>
+    <div class="nav-group">会员</div>
+    <a class="nav-item" href="vip-plans.html"><span class="ico" data-icon="crown"></span> VIP 会员</a>
+    <a class="nav-item" href="order-list.html"><span class="ico" data-icon="receipt"></span> 我的订单</a>
+    <a class="nav-item" href="account-settings.html"><span class="ico" data-icon="users"></span> 个人设置</a>
+    <div class="nav-group">演示</div>
+    <a class="nav-item" href="admin-users.html"><span class="ico" data-icon="shield"></span> 管理后台</a>
+    <a class="nav-item" href="index.html"><span class="ico" data-icon="grid"></span> 原型导航</a>
+    <div class="sidebar-foot">假数据 · 仅供交互对齐</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title"><h2>恢复短链</h2></div>
+      <div class="topbar-actions">
+        <a class="btn" href="link-list.html">返回列表</a>
+        <div class="user-chip"><span class="avatar">A</span><span class="text-sm">alice@example.com</span></div>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <div class="alert mb-2">
+        <span class="ico" data-icon="info"></span>
+        <div>
+          <span class="alert-title">删除或过期的短链不会释放池位</span><br>
+          它们始终占用你的短码池。恢复时短码不变，但<b>必须重新设置目标地址与有效期</b>，旧目标地址不会自动沿用。
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>可恢复的短链</h2>
+          <div class="flex gap-1 items-center">
+            <span class="text-sm text-muted">池位 87 / 10000</span>
+            <span class="badge badge-vip">VIP</span>
+          </div>
+        </div>
+
+        <!-- 加载 -->
+        <div data-when="loading" hidden style="padding:18px;">
+          <div class="sk-line skeleton" style="height:44px;margin:10px 0;"></div>
+          <div class="sk-line skeleton" style="height:44px;margin:10px 0;"></div>
+          <div class="sk-line skeleton" style="height:44px;margin:10px 0;"></div>
+        </div>
+
+        <div class="table-wrap" data-when="normal">
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:150px;">短码</th>
+                <th>原目标地址</th>
+                <th style="width:110px;">失效原因</th>
+                <th style="width:130px;">失效时间</th>
+                <th class="col-actions" style="width:120px;">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="code">temp-link</span></td>
+                <td><span class="url" title="https://example.com/temp">https://example.com/temp</span></td>
+                <td><span class="badge badge-deleted">逻辑删除</span></td>
+                <td class="text-sm text-muted">2026-11-28 10:12</td>
+                <td class="col-actions"><button class="btn btn-sm btn-primary" data-restore="temp-link" data-url="https://example.com/temp">恢复</button></td>
+              </tr>
+              <tr>
+                <td><span class="code">old-event</span></td>
+                <td><span class="url" title="https://example.com/event/2025">https://example.com/event/2025</span></td>
+                <td><span class="badge badge-expired">已过期</span></td>
+                <td class="text-sm text-muted">2025-12-01 00:00</td>
+                <td class="col-actions"><button class="btn btn-sm btn-primary" data-restore="old-event" data-url="https://example.com/event/2025">恢复</button></td>
+              </tr>
+              <tr>
+                <td><span class="code">BlackFriday</span></td>
+                <td><span class="url" title="https://shop.example.com/bf-2025">https://shop.example.com/bf-2025</span></td>
+                <td><span class="badge badge-expired">已过期</span></td>
+                <td class="text-sm text-muted">2025-12-15 00:00</td>
+                <td class="col-actions"><button class="btn btn-sm btn-primary" data-restore="BlackFriday" data-url="https://shop.example.com/bf-2025">恢复</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 空态 -->
+        <div class="empty" data-when="empty" hidden>
+          <div class="art"><span data-icon="rotate" style="width:26px;height:26px;display:block;"></span></div>
+          <h3>没有可恢复的短链</h3>
+          <p>你目前没有已删除或已过期的短链。删除的短链会出现在这里，随时可以恢复。</p>
+          <div class="actions"><a class="btn btn-primary" href="link-list.html">回到短链列表</a></div>
+        </div>
+
+        <!-- 失败 -->
+        <div class="error-box" data-when="error" hidden>
+          <div class="code-big">!</div>
+          <h3 style="margin:10px 0 6px;">加载失败</h3>
+          <p class="text-muted text-sm">请稍后重试。</p>
+          <div class="mt-2"><button class="btn btn-primary" onclick="location.reload()">重新加载</button></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- 恢复弹窗 -->
+<div class="modal-mask" id="restoreModal" hidden>
+  <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="rsTitle">
+    <div class="modal-head">
+      <h3 id="rsTitle">恢复短链 <span class="code" id="rsCode">temp-link</span></h3>
+      <p class="sub">短码保持不变，请重新设置目标地址与有效期。</p>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="rsUrl">新的目标地址<span class="req">*</span></label>
+        <textarea class="textarea" id="rsUrl" rows="2"></textarea>
+        <div class="hint">原目标地址不会自动沿用，避免恢复到已经失效的页面</div>
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label for="rsExpiry">有效期<span class="req">*</span></label>
+        <select class="select" id="rsExpiry">
+          <option value="7d">1 周</option>
+          <option value="1m" selected>1 个月</option>
+          <option value="3m">3 个月</option>
+          <option value="forever">不过期（需保持 VIP）</option>
+        </select>
+        <div class="hint">有效期从恢复时刻重新计算，不是从原到期时间顺延</div>
+      </div>
+      <div class="alert alert-warn mt-2">
+        <span class="ico" data-icon="info"></span>
+        <div>恢复不新增池位，仍占用原短码；恢复后立即恢复跳转。</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" data-close-modal="restoreModal">取消</button>
+      <button class="btn btn-primary" id="rsConfirm">确认恢复</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+  window.PAGE_STATES = [
+    { key: 'normal', label: '正常' },
+    { key: 'loading', label: '加载中' },
+    { key: 'empty', label: '空数据' },
+    { key: 'error', label: '请求失败' }
+  ];
+
+  var currentCode = '';
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-restore]');
+    if (!btn) return;
+    currentCode = btn.getAttribute('data-restore');
+    document.getElementById('rsCode').textContent = currentCode;
+    document.getElementById('rsUrl').value = btn.getAttribute('data-url');
+    App.openModal('restoreModal');
+  });
+
+  document.getElementById('rsConfirm').addEventListener('click', function () {
+    var url = document.getElementById('rsUrl');
+    if (!/^https?:\/\//i.test(url.value.trim())) {
+      url.classList.add('invalid');
+      App.toast('目标地址必须以 http:// 或 https:// 开头', 'error');
+      return;
+    }
+    url.classList.remove('invalid');
+    App.closeModal('restoreModal');
+    App.toast('短链 ' + currentCode + ' 已恢复', 'success');
+    setTimeout(function () { location.href = 'link-list.html'; }, 700);
+  });
+</script>
+</body>
+</html>

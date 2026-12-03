@@ -1,0 +1,39 @@
+server:
+  port: 8080
+  shutdown: graceful
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+
+spring:
+  application:
+    name: short-link-service
+  jackson:
+    time-zone: Asia/Shanghai
+    default-property-inclusion: always
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # 只暴露健康检查，避免 env/beans/heapdump 泄露内部信息
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
+app:
+  time-zone: Asia/Shanghai
+  # 本地短链域名，B5 明确可配置
+  short-domain: http://localhost:8080
+  cors:
+    allowed-origins: http://localhost:5173,http://localhost:5174
+
+logging:
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%X{traceId:-}] %logger{36} - %msg%n"

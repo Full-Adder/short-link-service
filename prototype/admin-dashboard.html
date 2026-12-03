@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>概览 · 管理后台</title>
+<script>
+  /* 首屏主题：必须早于样式表执行，避免深色模式闪白 */
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search).get('theme');
+      var t = (q === 'dark' || q === 'light') ? q : localStorage.getItem('sl-theme');
+      if (t !== 'dark' && t !== 'light') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.style.colorScheme = t;
+    } catch (e) { /* 忽略隐私模式限制 */ }
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><span class="logo logo-admin" data-icon="logo"></span> 管理后台</a>
+    <div class="nav-group">运营</div>
+    <a class="nav-item" href="admin-dashboard.html"><span class="ico" data-icon="grid"></span> 概览</a>
+    <a class="nav-item" href="admin-users.html"><span class="ico" data-icon="users"></span> 用户管理</a>
+    <a class="nav-item" href="admin-orders.html"><span class="ico" data-icon="receipt"></span> 订单查询</a>
+    <a class="nav-item" href="admin-links.html"><span class="ico" data-icon="link"></span> 短链监管（只读）</a>
+    <div class="nav-group">切换</div>
+    <a class="nav-item" href="link-list.html"><span class="ico" data-icon="external"></span> 用户端</a>
+    <a class="nav-item" href="index.html"><span class="ico" data-icon="grid"></span> 原型导航</a>
+    <div class="sidebar-foot">管理员：admin@short.example.com</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title"><h2>概览</h2><span class="badge badge-beta no-dot">只读</span></div>
+      <div class="topbar-actions">
+        <div class="user-chip"><span class="avatar avatar-admin">管</span><span class="text-sm">admin</span></div>
+      </div>
+    </header>
+
+    <main class="content content-wide">
+
+      <div data-when="loading" hidden>
+        <div class="stat-grid mb-2">
+          <div class="stat"><div class="sk-line w60 skeleton"></div><div class="sk-line w40 skeleton" style="height:26px;"></div></div>
+          <div class="stat"><div class="sk-line w60 skeleton"></div><div class="sk-line w40 skeleton" style="height:26px;"></div></div>
+          <div class="stat"><div class="sk-line w60 skeleton"></div><div class="sk-line w40 skeleton" style="height:26px;"></div></div>
+          <div class="stat"><div class="sk-line w60 skeleton"></div><div class="sk-line w40 skeleton" style="height:26px;"></div></div>
+        </div>
+      </div>
+
+      <div class="card" data-when="error" hidden>
+        <div class="error-box">
+          <div class="code-big">!</div>
+          <h3 style="margin:10px 0 6px;">概览加载失败</h3>
+          <p class="text-muted text-sm">请稍后重试。</p>
+          <div class="mt-2"><button class="btn btn-primary" onclick="location.reload()">重新加载</button></div>
+        </div>
+      </div>
+
+      <div data-when="normal" hidden>
+
+        <div class="stat-grid mb-2">
+          <div class="stat"><div class="k">用户总数</div><div class="v">1,284</div><div class="d">本月新增 96</div></div>
+          <div class="stat"><div class="k">VIP 用户</div><div class="v">173</div><div class="d">占比 13.5%</div></div>
+          <div class="stat"><div class="k">短链总数</div><div class="v">38,902</div><div class="d">近 7 日 +2,140</div></div>
+          <div class="stat"><div class="k">本月营收</div><div class="v">¥12,460</div><div class="d">较上月 +8.2%</div></div>
+        </div>
+
+        <div class="grid" style="grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start;">
+
+          <section class="card" style="margin-top:0;">
+            <div class="card-head">
+              <h2>最近订单</h2>
+              <a class="text-sm" href="admin-orders.html">查看全部</a>
+            </div>
+            <div class="table-wrap">
+              <table class="table table-compact">
+                <thead><tr><th>订单号</th><th>用户</th><th class="num">金额</th><th>状态</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono text-sm">SL20261115000911</td><td class="text-sm">alice@example.com</td><td class="num">¥199.00</td><td><span class="badge badge-active">已支付</span></td></tr>
+                  <tr><td class="mono text-sm">SL20261204000123</td><td class="text-sm">alice@example.com</td><td class="num">¥19.90</td><td><span class="badge badge-expired">待支付</span></td></tr>
+                  <tr><td class="mono text-sm">SL20261002000302</td><td class="text-sm">bob@example.com</td><td class="num">¥19.90</td><td><span class="badge badge-paused">已关闭</span></td></tr>
+                  <tr><td class="mono text-sm">SL20260930000218</td><td class="text-sm">carol@example.com</td><td class="num">¥199.00</td><td><span class="badge badge-active">已支付</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card" style="margin-top:0;">
+            <div class="card-head">
+              <h2>最近注册</h2>
+              <a class="text-sm" href="admin-users.html">查看全部</a>
+            </div>
+            <div class="card-body" style="padding-top:10px;">
+              <div class="timeline">
+                <div class="item">
+                  <span class="dot"></span>
+                  <div class="body"><div class="t">carol@example.com</div><div class="m">2026-08-19 · 已封禁</div></div>
+                </div>
+                <div class="item">
+                  <span class="dot"></span>
+                  <div class="body"><div class="t">bob@example.com</div><div class="m">2026-05-01 · 免费</div></div>
+                </div>
+                <div class="item">
+                  <span class="dot" style="background:#f59e0b;"></span>
+                  <div class="body"><div class="t">alice@example.com</div><div class="m">2026-03-12 · VIP</div></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <section class="card">
+          <div class="card-head"><h2>快捷操作</h2></div>
+          <div class="card-body">
+            <div class="flex gap-1" style="flex-wrap:wrap;">
+              <a class="btn" href="admin-users.html">检索用户</a>
+              <a class="btn" href="admin-orders.html">查订单</a>
+              <a class="btn" href="admin-links.html">短链监管</a>
+              <a class="btn" href="admin-user-detail.html">调整 VIP</a>
+            </div>
+            <div class="alert mt-2">
+              <span class="ico" data-icon="info"></span>
+              <div>管理员对短链只有只读权限；调整会员只能延长、不能降级；所有干预都会写入审计日志。</div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+  window.PAGE_STATES = [
+    { key: 'normal', label: '正常' },
+    { key: 'loading', label: '加载中' },
+    { key: 'error', label: '加载失败' }
+  ];
+</script>
+</body>
+</html>

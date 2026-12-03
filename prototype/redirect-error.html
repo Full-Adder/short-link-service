@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>链接无法访问 · 短链服务</title>
+<script>
+  /* 首屏主题：必须早于样式表执行，避免深色模式闪白 */
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search).get('theme');
+      var t = (q === 'dark' || q === 'light') ? q : localStorage.getItem('sl-theme');
+      if (t !== 'dark' && t !== 'light') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.style.colorScheme = t;
+    } catch (e) { /* 忽略隐私模式限制 */ }
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .redirect-page { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 20px; background: radial-gradient(1200px 500px at 50% -10%, #eef2ff 0%, transparent 60%), var(--bg); }
+  .redirect-brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 15px; margin-bottom: 26px; color: var(--text); }
+  .redirect-card { width: 100%; max-width: 480px; background: #fff; border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); padding: 34px 30px; text-align: center; }
+  .redirect-card .status { font-family: var(--mono); font-size: 46px; font-weight: 700; letter-spacing: -.03em; color: var(--border-strong); line-height: 1; }
+  .redirect-card h1 { font-size: 19px; margin: 14px 0 8px; }
+  .redirect-card p { color: var(--muted); font-size: 13.5px; }
+  .redirect-card .actions { margin-top: 24px; display: flex; gap: 10px; justify-content: center; }
+  .redirect-foot { margin-top: 22px; font-size: 12px; color: var(--muted-2); text-align: center; max-width: 460px; }
+  .status-icon { width: 62px; height: 62px; border-radius: 18px; display: grid; place-items: center; margin: 0 auto 16px; }
+  .ic-warn { background: var(--warn-bg); color: var(--warn); }
+  .ic-danger { background: var(--danger-bg); color: var(--danger); }
+  .ic-muted { background: #f3f4f6; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="redirect-page">
+  <div class="redirect-brand"><span class="logo" data-icon="logo"></span> 短链服务</div>
+
+  <!-- 410 已过期 -->
+  <div class="redirect-card" data-when="expired" hidden>
+    <div class="status-icon ic-warn"><span data-icon="clock" style="width:26px;height:26px;display:block;"></span></div>
+    <div class="status">410</div>
+    <h1>这条短链已过期</h1>
+    <p>短链 <span class="code">old-event</span> 的有效期已于 2025-12-01 00:00 结束。<br>如果你认识这条链接的创建者，可以请对方续期后再访问。</p>
+    <div class="actions">
+      <button class="btn btn-primary" onclick="history.length > 1 ? history.back() : location.href='index.html'">返回上一页</button>
+    </div>
+  </div>
+
+  <!-- 410 已删除 -->
+  <div class="redirect-card" data-when="deleted" hidden>
+    <div class="status-icon ic-danger"><span data-icon="trash" style="width:26px;height:26px;display:block;"></span></div>
+    <div class="status">410</div>
+    <h1>这条短链已被删除</h1>
+    <p>创建者已主动删除该短链。短码不会被其他人重新使用，因此这里不会跳转到其他站点。</p>
+    <div class="actions">
+      <button class="btn btn-primary" onclick="history.length > 1 ? history.back() : location.href='index.html'">返回上一页</button>
+    </div>
+  </div>
+
+  <!-- 404 已暂停 -->
+  <div class="redirect-card" data-when="paused" hidden>
+    <div class="status-icon ic-muted"><span data-icon="warn" style="width:26px;height:26px;display:block;"></span></div>
+    <div class="status">404</div>
+    <h1>这条短链暂时不可用</h1>
+    <p>链接已被创建者暂停，或因账号状态变化而暂停。<br>如果是你本人创建的，请登录后台检查会员状态。</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="link-list.html">登录我的后台</a>
+    </div>
+  </div>
+
+  <!-- 404 不存在 -->
+  <div class="redirect-card" data-when="notfound" hidden>
+    <div class="status-icon ic-muted"><span data-icon="search" style="width:26px;height:26px;display:block;"></span></div>
+    <div class="status">404</div>
+    <h1>找不到这条短链</h1>
+    <p>地址可能输入有误，或这条短链从未被创建。<br>短码区分大小写，请检查是否复制完整。</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="index.html">了解短链服务</a>
+    </div>
+  </div>
+
+  <!-- 429 限流 -->
+  <div class="redirect-card" data-when="ratelimit" hidden>
+    <div class="status-icon ic-warn"><span data-icon="shield" style="width:26px;height:26px;display:block;"></span></div>
+    <div class="status">429</div>
+    <h1>请求过于频繁</h1>
+    <p>你的访问频率触发了限流保护。请稍等 1 分钟后重试。</p>
+    <div class="actions">
+      <button class="btn btn-primary" onclick="location.reload()">重试</button>
+    </div>
+  </div>
+
+  <p class="redirect-foot">
+    这是访问者看到的页面，由短链的四种状态决定：使用中 → 302 跳转；已过期 / 逻辑删除 → 410；已暂停 / 不存在 → 404。
+  </p>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+  window.PAGE_STATES = [
+    { key: 'expired', label: '410 已过期' },
+    { key: 'deleted', label: '410 已删除' },
+    { key: 'paused', label: '404 已暂停' },
+    { key: 'notfound', label: '404 不存在' },
+    { key: 'ratelimit', label: '429 限流' }
+  ];
+</script>
+</body>
+</html>

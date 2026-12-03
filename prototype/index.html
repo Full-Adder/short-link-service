@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>短链服务 · 原型导航</title>
+<script>
+  /* 首屏主题：必须早于样式表执行，避免深色模式闪白 */
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search).get('theme');
+      var t = (q === 'dark' || q === 'light') ? q : localStorage.getItem('sl-theme');
+      if (t !== 'dark' && t !== 'light') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.style.colorScheme = t;
+    } catch (e) { /* 忽略隐私模式限制 */ }
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="index-wrap">
+
+  <header class="index-hero">
+    <div class="brand" style="padding:0 0 18px;">
+      <span class="logo" data-icon="logo"></span> 短链服务
+    </div>
+    <h1>产品原型 · 交互地图</h1>
+    <p>依据 <code class="code">docs/短链服务-需求文档.md</code> v1.7 绘制。全部为假数据，用于对齐页面结构与交互，不含任何服务端逻辑。</p>
+    <div class="alert mt-2" style="max-width:640px;">
+      <span class="ico" data-icon="info"></span>
+      <div>每个页面右下角有「原型状态」切换条（加载中 / 空数据 / 请求失败 / 无权限），以及深色模式开关——选择会记住，下次打开沿用。</div>
+    </div>
+  </header>
+
+  <h2 style="margin:26px 0 12px;">1 · 账号</h2>
+  <div class="screen-grid">
+    <a class="screen-card" href="auth-login.html">
+      <div class="no">01</div>
+      <h3>登录</h3>
+      <p>邮箱 + 密码登录，含账号被冻结、密码错误的处理。</p>
+      <div class="tags"><span class="tag">正常</span><span class="tag">失败</span><span class="tag">封禁</span></div>
+    </a>
+    <a class="screen-card" href="account-settings.html">
+      <div class="no">02</div>
+      <h3>个人设置</h3>
+      <p>改昵称、改密码（成功后其他设备登录态立即失效）。</p>
+      <div class="tags"><span class="tag">正常</span><span class="tag">加载</span><span class="tag">失败</span><span class="tag">校验错误</span></div>
+    </a>
+    <a class="screen-card" href="auth-register.html">
+      <div class="no">03</div>
+      <h3>注册</h3>
+      <p>邮箱 + 密码，不发送验证邮件；含邮箱已被占用的提示。</p>
+      <div class="tags"><span class="tag">正常</span><span class="tag">邮箱重复</span></div>
+    </a>
+  </div>
+
+  <h2 style="margin:26px 0 12px;">2 · 短链</h2>
+  <div class="screen-grid">
+    <a class="screen-card" href="link-list.html">
+      <div class="no">04</div>
+      <h3>我的短链</h3>
+      <p>默认只看「使用中」，可按短码或目标地址搜索；已删除的短链不在此展示。</p>
+      <div class="tags"><span class="tag">正常</span><span class="tag">加载</span><span class="tag">空</span><span class="tag">失败</span><span class="tag">超长 URL</span></div>
+    </a>
+    <a class="screen-card" href="link-create.html">
+      <div class="no">05</div>
+      <h3>创建短链</h3>
+      <p>免费 / VIP 两种形态；自定义短码校验；池满复用提示。</p>
+      <div class="tags"><span class="tag">免费</span><span class="tag">VIP</span><span class="tag">池满复用</span><span class="tag">无权限</span></div>
+    </a>
+    <a class="screen-card" href="link-detail.html">
+      <div class="no">06</div>
+      <h3>短链详情 / 编辑</h3>
+      <p>改目标 URL、备注、启停；短码与有效期只读，续期按钮按窗口开放。</p>
+      <div class="tags"><span class="tag">正常</span><span class="tag">即将到期</span><span class="tag">续期用尽</span><span class="tag">已过期</span><span class="tag">加载</span><span class="tag">失败</span></div>
+    </a>
+    <a class="screen-card" href="link-restore.html">
+      <div class="no">07</div>
+      <h3>恢复短链</h3>
+      <p>选择已删除 / 已过期的短链，重设目标 URL 与有效期。</p>
+      <div class="tags"><span class="tag">正常</span><span class="tag">空</span><span class="tag">加载</span><span class="tag">失败</span></div>
+    </a>
+  </div>
+
+  <h2 style="margin:26px 0 12px;">3 · 会员与支付</h2>
+  <div class="screen-grid">
+    <a class="screen-card" href="vip-plans.html">
+      <div class="no">08</div>
+      <h3>VIP 套餐</h3>
+      <p>月付 19.9 / 年付 199；权益对比与当前状态。</p>
+      <div class="tags"><span class="tag">免费用户</span><span class="tag">已是 VIP</span><span class="tag">加载</span></div>
+    </a>
+    <a class="screen-card" href="vip-pay.html">
+      <div class="no">09</div>
+      <h3>支付（虚拟）</h3>
+      <p>支付宝 / 微信二选一，虚拟收银台，一键模拟回调成功。</p>
+      <div class="tags"><span class="tag">待支付</span><span class="tag">支付中</span><span class="tag">成功</span><span class="tag">失败</span><span class="tag">超时</span></div>
+    </a>
+    <a class="screen-card" href="order-list.html">
+      <div class="no">10</div>
+      <h3>我的订单</h3>
+      <p>订单列表与状态；未支付订单可继续支付。</p>
+      <div class="tags"><span class="tag">正常</span><span class="tag">空</span><span class="tag">加载</span></div>
+    </a>
+  </div>
+
+  <h2 style="margin:26px 0 12px;">4 · 管理后台</h2>
+  <div class="screen-grid">
+    <a class="screen-card" href="admin-dashboard.html">
+      <div class="no">11</div>
+      <h3>概览</h3>
+      <p>平台指标、最近订单与注册、快捷操作入口。</p>
+      <div class="tags"><span class="tag">正常</span><span class="tag">加载</span><span class="tag">失败</span></div>
+    </a>
+    <a class="screen-card" href="admin-users.html">
+      <div class="no">12</div>
+      <h3>用户管理</h3>
+      <p>检索、封禁 / 解封、查看详情。</p>
+      <div class="tags"><span class="tag">正常</span><span class="tag">空</span><span class="tag">加载</span><span class="tag">无权限</span></div>
+    </a>
+    <a class="screen-card" href="admin-user-detail.html">
+      <div class="no">13</div>
+      <h3>用户详情 / 调整 VIP</h3>
+      <p>手动调整会员到期时间，原因必填并留痕；短链只读。</p>
+      <div class="tags"><span class="tag">正常</span><span class="tag">调 VIP 弹窗</span><span class="tag">加载</span></div>
+    </a>
+    <a class="screen-card" href="admin-orders.html">
+      <div class="no">14</div>
+      <h3>订单查询</h3>
+      <p>按订单号 / 用户 / 状态检索，查看回调记录。</p>
+      <div class="tags"><span class="tag">正常</span><span class="tag">空</span><span class="tag">加载</span></div>
+    </a>
+    <a class="screen-card" href="admin-links.html">
+      <div class="no">15</div>
+      <h3>短链监管（只读）</h3>
+      <p>跨用户检索短链，查看归属与状态；支持查看按天点击趋势。</p>
+      <div class="tags"><span class="tag">正常</span><span class="tag">空</span><span class="tag">加载</span><span class="tag">只读弹窗</span></div>
+    </a>
+  </div>
+
+  <h2 style="margin:26px 0 12px;">5 · 跳转异常页</h2>
+  <div class="screen-grid">
+    <a class="screen-card" href="redirect-error.html?state=expired">
+      <div class="no">16</div>
+      <h3>410 已过期 / 已删除</h3>
+      <p>短链到期或被删除时访问者看到的页面。</p>
+      <div class="tags"><span class="tag">410 过期</span><span class="tag">410 删除</span><span class="tag">404 暂停</span><span class="tag">404 不存在</span><span class="tag">429 限流</span></div>
+    </a>
+  </div>
+
+  <div class="card mt-3">
+    <div class="card-body">
+      <h3 style="margin-bottom:10px;">原型覆盖与未覆盖</h3>
+      <p class="text-sm text-muted">已覆盖：需求文档 §4 的全部 6 个模块主流程、四态短链展示、池满复用、虚拟支付、管理员调 VIP 留痕、410/404 异常页。</p>
+      <p class="text-sm text-muted mt-1">未覆盖（需求明确本期不做或属后端能力）：SVIP、退款、点击明细报表、真实收银台跳转、多短域名。</p>
+    </div>
+  </div>
+
+</div>
+<script src="assets/app.js"></script>
+</body>
+</html>

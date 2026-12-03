@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的订单 · 短链服务</title>
+<script>
+  /* 首屏主题：必须早于样式表执行，避免深色模式闪白 */
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search).get('theme');
+      var t = (q === 'dark' || q === 'light') ? q : localStorage.getItem('sl-theme');
+      if (t !== 'dark' && t !== 'light') {
+        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+      document.documentElement.style.colorScheme = t;
+    } catch (e) { /* 忽略隐私模式限制 */ }
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand" href="index.html"><span class="logo" data-icon="logo"></span> 短链服务</a>
+    <div class="nav-group">工作台</div>
+    <a class="nav-item" href="link-list.html"><span class="ico" data-icon="link"></span> 我的短链 <span class="count">87</span></a>
+    <a class="nav-item" href="link-create.html"><span class="ico" data-icon="plus"></span> 创建短链</a>
+    <a class="nav-item" href="link-restore.html"><span class="ico" data-icon="rotate"></span> 恢复短链</a>
+    <div class="nav-group">会员</div>
+    <a class="nav-item" href="vip-plans.html"><span class="ico" data-icon="crown"></span> VIP 会员</a>
+    <a class="nav-item" href="order-list.html"><span class="ico" data-icon="receipt"></span> 我的订单</a>
+    <a class="nav-item" href="account-settings.html"><span class="ico" data-icon="users"></span> 个人设置</a>
+    <div class="nav-group">演示</div>
+    <a class="nav-item" href="admin-users.html"><span class="ico" data-icon="shield"></span> 管理后台</a>
+    <a class="nav-item" href="index.html"><span class="ico" data-icon="grid"></span> 原型导航</a>
+    <div class="sidebar-foot">假数据 · 仅供交互对齐</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title"><h2>我的订单</h2></div>
+      <div class="topbar-actions">
+        <a class="btn btn-primary" href="vip-plans.html">续费 VIP</a>
+        <div class="user-chip"><span class="avatar">A</span><span class="text-sm">alice@example.com</span></div>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <section class="card">
+        <div class="card-head" style="border-bottom:0;padding-bottom:8px;">
+          <div class="tabs" style="margin-bottom:0;border-bottom:0;">
+            <button class="tab active">全部</button>
+            <button class="tab">已支付</button>
+            <button class="tab">待支付</button>
+            <button class="tab">已关闭</button>
+          </div>
+        </div>
+
+        <!-- 加载 -->
+        <div data-when="loading" hidden style="padding:18px;">
+          <div class="sk-line skeleton" style="height:44px;margin:10px 0;"></div>
+          <div class="sk-line skeleton" style="height:44px;margin:10px 0;"></div>
+          <div class="sk-line skeleton" style="height:44px;margin:10px 0;"></div>
+        </div>
+
+        <div class="table-wrap" data-when="normal">
+          <table class="table">
+            <thead>
+              <tr>
+                <th style="width:190px;">订单号</th>
+                <th style="width:150px;">套餐</th>
+                <th class="num" style="width:100px;">金额</th>
+                <th style="width:110px;">支付方式</th>
+                <th style="width:100px;">状态</th>
+                <th style="width:150px;">创建时间</th>
+                <th class="col-actions" style="width:120px;">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono text-sm">SL20261115000911</td>
+                <td>VIP 年付</td>
+                <td class="num">¥199.00</td>
+                <td>支付宝</td>
+                <td><span class="badge badge-active">已支付</span></td>
+                <td class="text-sm text-muted">2026-11-15 10:22</td>
+                <td class="col-actions"><a class="btn btn-sm" href="vip-pay.html?plan=year&state=success">查看</a></td>
+              </tr>
+              <tr>
+                <td class="mono text-sm">SL20261204000123</td>
+                <td>VIP 月付</td>
+                <td class="num">¥19.90</td>
+                <td>微信支付</td>
+                <td><span class="badge badge-expired">待支付</span></td>
+                <td class="text-sm text-muted">2026-12-04 00:20</td>
+                <td class="col-actions"><a class="btn btn-sm btn-primary" href="vip-pay.html?plan=month&state=normal">去支付</a></td>
+              </tr>
+              <tr>
+                <td class="mono text-sm">SL20261002000302</td>
+                <td>VIP 月付</td>
+                <td class="num">¥19.90</td>
+                <td>—</td>
+                <td><span class="badge badge-paused">已关闭</span></td>
+                <td class="text-sm text-muted">2026-10-02 21:10</td>
+                <td class="col-actions"><button class="btn btn-sm" disabled>已关闭</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 空态 -->
+        <div class="empty" data-when="empty" hidden>
+          <div class="art"><span data-icon="receipt" style="width:26px;height:26px;display:block;"></span></div>
+          <h3>还没有订单</h3>
+          <p>开通 VIP 后，订单会显示在这里，可随时查看支付状态与会员到期时间。</p>
+          <div class="actions"><a class="btn btn-primary" href="vip-plans.html">查看 VIP 套餐</a></div>
+        </div>
+
+        <!-- 失败 -->
+        <div class="error-box" data-when="error" hidden>
+          <div class="code-big">!</div>
+          <h3 style="margin:10px 0 6px;">订单加载失败</h3>
+          <p class="text-muted text-sm">请稍后重试。</p>
+          <div class="mt-2"><button class="btn btn-primary" onclick="location.reload()">重新加载</button></div>
+        </div>
+
+        <div class="pager" data-when="normal">
+          <span>共 3 条</span>
+          <div class="pages">
+            <button class="pg" disabled>‹</button>
+            <button class="pg on">1</button>
+            <button class="pg" disabled>›</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="alert mt-2" data-when="normal">
+        <span class="ico" data-icon="info"></span>
+        <div>本期不支持退款（需求 Q7）。若支付成功但权益未到账，请联系客服，由管理员在后台手动调整并留痕。</div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+  window.PAGE_STATES = [
+    { key: 'normal', label: '正常' },
+    { key: 'loading', label: '加载中' },
+    { key: 'empty', label: '空数据' },
+    { key: 'error', label: '请求失败' }
+  ];
+  document.querySelectorAll('.tab').forEach(function (t) {
+    t.addEventListener('click', function () {
+      document.querySelectorAll('.tab').forEach(function (x) { x.classList.remove('active'); });
+      t.classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>
