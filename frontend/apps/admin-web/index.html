@@ -1,5 +1,18 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><link rel="icon" href="/favicon.svg" type="image/svg+xml" /><title>短链服务 · 管理端</title></head>
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><link rel="icon" href="/favicon.svg" type="image/svg+xml" /><title>短链服务 · 管理端</title>
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem('sl-theme')
+        var theme = stored === 'dark' || stored === 'light'
+          ? stored
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        document.documentElement.setAttribute('data-theme', theme)
+        document.documentElement.classList.toggle('dark', theme === 'dark')
+        document.documentElement.style.colorScheme = theme
+      } catch (error) { /* ignore */ }
+    })()
+  </script></head>
 <body><div id="app"></div><script type="module" src="/src/main.js"></script></body>
 </html>

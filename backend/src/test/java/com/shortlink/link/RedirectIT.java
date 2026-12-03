@@ -202,4 +202,15 @@ class RedirectIT {
     private JsonNode json(MvcResult result) throws Exception {
         return objectMapper.readTree(result.getResponse().getContentAsString());
     }
+
+    @Test
+    void browserAcceptGetsHtmlErrorPage() throws Exception {
+        MvcResult result = mockMvc.perform(get("/notexistshtmlpage")
+                        .header("Accept", "text/html"))
+                .andReturn();
+        assertThat(result.getResponse().getStatus()).isEqualTo(404);
+        assertThat(result.getResponse().getContentType()).contains("text/html");
+        assertThat(result.getResponse().getContentAsString()).contains("/error?state=notfound");
+    }
+
 }

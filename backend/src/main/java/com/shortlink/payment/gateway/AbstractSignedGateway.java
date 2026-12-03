@@ -31,6 +31,9 @@ public abstract class AbstractSignedGateway implements PaymentGateway {
     public Map<String, Object> createPayParams(Order order) {
         PaymentProperties.Channel channel = properties.channel(channelKey());
         String gatewayUrl = channel == null ? "" : channel.getGatewayUrl();
+        if (gatewayUrl == null || gatewayUrl.isBlank() || gatewayUrl.contains("unavailable")) {
+            throw new PaymentChannelUnavailableException(channelKey() + " gateway unavailable");
+        }
         return Map.of("mode", "qrcode",
                 "payUrl", gatewayUrl + "?orderNo=" + order.getOrderNo() + "&amount=" + order.getAmount());
     }

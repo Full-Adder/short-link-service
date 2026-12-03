@@ -57,6 +57,10 @@ public class PaymentCallbackService {
             record(payload.orderNo(), provider, externalId, true, payload.amount(), "REJECTED", "订单不存在", rawBody);
             throw new BizException(ErrorCode.ORDER_NOT_FOUND);
         }
+        if (!provider.equals(order.getProvider())) {
+            record(order.getOrderNo(), provider, externalId, true, payload.amount(), "REJECTED", "渠道不一致", rawBody);
+            throw new BizException(ErrorCode.CALLBACK_SIGNATURE_INVALID);
+        }
         if (payload.amount() != null && payload.amount().compareTo(order.getAmount()) != 0) {
             record(order.getOrderNo(), provider, externalId, true, payload.amount(), "REJECTED", "金额不一致", rawBody);
             throw new BizException(ErrorCode.PAYMENT_AMOUNT_MISMATCH);

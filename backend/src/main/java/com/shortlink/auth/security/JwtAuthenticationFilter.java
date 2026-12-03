@@ -33,6 +33,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final TokenVersionService tokenVersionService;
     private final ObjectMapper objectMapper;
 
+    private static boolean audienceAllowed(String path, String audience) {
+        boolean adminToken = JwtService.ADMIN_AUDIENCE.equals(audience);
+        if (adminToken) {
+            // 管理端令牌只允许管理端接口与认证自助接口；不能调用户业务接口（T13 验收 1）
+            return path.startsWith("/api/v1/admin/") || path.startsWith("/api/v1/auth/");
+        }
+        return true;
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
@@ -44,6 +53,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = header.substring(BEARER_PREFIX.length()).trim();
         try {
             JwtPayload payload = jwtService.parseAccessToken(token);
+            if (!audienceAllowed(request.getRequestURI(), payload.audience())) {
+                JsonErrorWriter.write(response, objectMapper, ErrorCode.TOKEN_INVALID);
+                return;
+            }
             int currentVersion = tokenVersionService.current(payload.userId());
             if (currentVersion != payload.tokenVersion()) {
                 JsonErrorWriter.write(response, objectMapper, ErrorCode.TOKEN_INVALID);

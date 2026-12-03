@@ -126,6 +126,8 @@ class AdminIT {
                 .andReturn().getResponse().getStatus()).isEqualTo(200);
         assertThat(jdbcTemplate.queryForObject("SELECT status FROM users WHERE id = ?", String.class, userId))
                 .isEqualTo("ACTIVE");
+        assertThat(mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/" + userLinkCode)).andReturn().getResponse().getStatus()).isEqualTo(302);
         assertThat(jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM admin_audit_logs WHERE target_user_id = ?", Integer.class, userId))
                 .isEqualTo(2);
@@ -165,9 +167,18 @@ class AdminIT {
 
         JsonNode orders = json(get("/api/v1/admin/orders?userEmail=t13-user", adminAccess)).path("data");
         assertThat(orders.path("total").asLong()).isEqualTo(1);
+        String orderNo = orders.path("list").get(0).path("orderNo").asText();
+        JsonNode filteredOrders = json(get("/api/v1/admin/orders?orderNo=" + orderNo
+                + "&status=PENDING&provider=VIRTUAL", adminAccess)).path("data");
+        assertThat(filteredOrders.path("total").asLong()).isEqualTo(1);
 
         JsonNode links = json(get("/api/v1/admin/links?keyword=" + userLinkCode.substring(0, 3), adminAccess)).path("data");
         assertThat(links.path("total").asLong()).isGreaterThanOrEqualTo(1);
+        assertThat(json(get("/api/v1/admin/links?status=ACTIVE", adminAccess)).path("data").path("total").asLong())
+                .isGreaterThanOrEqualTo(1);
+        JsonNode detail = json(get("/api/v1/admin/users/" + userId, adminAccess)).path("data");
+        assertThat(detail.path("user").path("email").asText()).isEqualTo(USER_EMAIL);
+        assertThat(detail.path("orderCount").asLong()).isGreaterThanOrEqualTo(1);
 
         Long linkId = jdbcTemplate.queryForObject(
                 "SELECT id FROM short_links WHERE code = ?", Long.class, userLinkCode);
@@ -178,10 +189,20 @@ class AdminIT {
         assertThat(trend.path("days").asInt()).isEqualTo(7);
         assertThat(trend.path("points").size()).isEqualTo(7);
         assertThat(trend.path("total").asLong()).isEqualTo(5);
+        boolean hasZero = false;
+        for (JsonNode point : trend.path("points")) {
+            if (point.path("count").asLong() == 0) {
+                hasZero = true;
+            }
+        }
+        assertThat(hasZero).isTrue();
+        assertBiz(get("/api/v1/admin/links/" + linkId + "/click-trend?days=0", adminAccess), 400, 4001);
 
         JsonNode overview = json(get("/api/v1/admin/overview", adminAccess)).path("data");
         assertThat(overview.path("userCount").asLong()).isGreaterThanOrEqualTo(2);
+        assertThat(overview.path("vipUserCount").asLong()).isGreaterThanOrEqualTo(0);
         assertThat(overview.path("linkCount").asLong()).isGreaterThanOrEqualTo(1);
+        assertThat(overview.path("orderCount").asLong()).isGreaterThanOrEqualTo(1);
         assertThat(overview.path("revenueThisMonth").asText()).isNotBlank();
     }
 
@@ -189,6 +210,11 @@ class AdminIT {
         return mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(url)
                         .header("Authorization", "Bearer " + token))
                 .andReturn();
+    }
+
+    private void assertBiz(MvcResult result, int httpStatus, int code) throws Exception {
+        assertThat(result.getResponse().getStatus()).isEqualTo(httpStatus);
+        assertThat(json(result).path("code").asInt()).isEqualTo(code);
     }
 
     private JsonNode json(MvcResult result) throws Exception {

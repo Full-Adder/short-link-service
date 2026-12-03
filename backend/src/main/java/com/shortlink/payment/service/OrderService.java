@@ -9,6 +9,7 @@ import com.shortlink.common.error.ErrorCode;
 import com.shortlink.payment.dto.CreateOrderResponse;
 import com.shortlink.payment.dto.OrderVO;
 import com.shortlink.payment.entity.Order;
+import com.shortlink.payment.gateway.PaymentChannelUnavailableException;
 import com.shortlink.payment.gateway.PaymentGateway;
 import com.shortlink.payment.gateway.PaymentGatewayRegistry;
 import com.shortlink.payment.mapper.OrderMapper;
@@ -41,7 +42,7 @@ public class OrderService {
     private final PaymentGatewayRegistry gatewayRegistry;
     private final Clock clock;
 
-    @Transactional
+    @Transactional(noRollbackFor = BizException.class)
     public CreateOrderOutcome create(long userId, String planCode, String rawProvider) {
         PlanService.Plan plan = planService.require(planCode);
         String provider = rawProvider == null ? "" : rawProvider.trim().toUpperCase(Locale.ROOT);
@@ -69,7 +70,12 @@ public class OrderService {
         order.setStatus("PENDING");
         order.setPayExpireAt(now.plusMinutes(30));
         insertWithRetry(order);
-        return new CreateOrderOutcome(order, gateway.createPayParams(order), false);
+        try {
+            return new CreateOrderOutcome(order, gateway.createPayParams(order), false);
+        } catch (PaymentChannelUnavailableException ex) {
+            // 渠道不可用：订单保留 PENDING，返回 5001（T12 验收 11）
+            throw new BizException(ErrorCode.PAYMENT_CHANNEL_UNAVAILABLE);
+        }
     }
 
     public PageResponse<OrderVO> list(long userId, String status, int page, int size) {

@@ -35,7 +35,7 @@ public record LinkVO(
         boolean canRenew = renewableTier
                 && link.getExpiresAt() != null
                 && !link.getExpiresAt().isAfter(now.plusDays(15))
-                && (ownerVip || renewCount < 2);
+                && renewCount < 2;
         return new LinkVO(
                 link.getId(),
                 link.getCode(),

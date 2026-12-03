@@ -87,7 +87,8 @@ public class LinkLifecycleService {
         if (renewCount >= 2) {
             throw new BizException(ErrorCode.RENEW_LIMIT_REACHED);
         }
-        LocalDateTime newExpiresAt = link.getExpiresAt().plusMonths(3);
+        LocalDateTime base = link.getExpiresAt().isBefore(now) ? now : link.getExpiresAt();
+        LocalDateTime newExpiresAt = base.plusMonths(3);
         shortLinkMapper.update(null, new LambdaUpdateWrapper<ShortLink>()
                 .eq(ShortLink::getId, linkId)
                 .set(ShortLink::getExpiresAt, newExpiresAt)

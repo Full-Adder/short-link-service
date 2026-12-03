@@ -55,16 +55,19 @@ public class JwtService {
         Number sid = claims.get("sid", Number.class);
         Number tv = claims.get("tv", Number.class);
         String role = claims.get("role", String.class);
+        String audience = claims.getAudience() == null || claims.getAudience().isEmpty()
+                ? USER_AUDIENCE : claims.getAudience().iterator().next();
         return new JwtPayload(Long.parseLong(claims.getSubject()),
                 sid == null ? 0L : sid.longValue(),
                 tv == null ? 0 : tv.intValue(),
-                role == null ? "USER" : role);
+                role == null ? "USER" : role,
+                audience);
     }
 
     public long accessTokenSeconds() {
         return properties.accessTokenTtl().toSeconds();
     }
 
-    public record JwtPayload(long userId, long sessionId, int tokenVersion, String role) {
+    public record JwtPayload(long userId, long sessionId, int tokenVersion, String role, String audience) {
     }
 }

@@ -149,6 +149,14 @@ class PaymentIT {
         assertBiz(other, 404, 3014);
     }
 
+    @Test
+    void disabledProviderCallbackReturns404() throws Exception {
+        MvcResult result = callback("alipay", Map.of(
+                "orderNo", "SL-NOT-EXIST", "result", "SUCCESS", "notificationId", "disabled-1"));
+        assertThat(result.getResponse().getStatus()).isEqualTo(404);
+        assertThat(json(result).path("code").asInt()).isEqualTo(2004);
+    }
+
     private MvcResult createOrder(String planCode, String provider) throws Exception {
         return mockMvc.perform(post("/api/v1/orders")
                         .header("Authorization", "Bearer " + access)

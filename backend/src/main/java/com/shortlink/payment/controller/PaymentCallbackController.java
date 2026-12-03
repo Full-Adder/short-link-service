@@ -1,6 +1,7 @@
 package com.shortlink.payment.controller;
 
 import com.shortlink.common.error.BizException;
+import com.shortlink.common.error.ErrorCode;
 import com.shortlink.payment.service.PaymentCallbackService;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +32,7 @@ public class PaymentCallbackController {
             }
             return ResponseEntity.ok(Map.of("code", 0));
         } catch (BizException ex) {
-            if (alipay) {
+            if (alipay && ex.errorCode() != ErrorCode.RESOURCE_NOT_FOUND) {
                 return ResponseEntity.badRequest().body("failure");
             }
             throw ex;

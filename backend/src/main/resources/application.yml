@@ -82,6 +82,8 @@ management:
 
 app:
   time-zone: Asia/Shanghai
+  # Q-07 补充：浏览器 Accept text/html 时跳转错误页的前端地址
+  frontend-base-url: ${APP_FRONTEND_BASE_URL:http://localhost:5173}
   # T02：预置管理员（D-02）。口令只从环境变量读取，不落库、不进代码
   admin:
     email: ${APP_ADMIN_EMAIL:}
@@ -91,7 +93,7 @@ app:
     prefix: ${MQ_PREFIX:}
   # T03：JWT（HMAC-SHA256；密钥只从环境变量注入，生产必须覆盖）
   jwt:
-    secret: ${APP_JWT_SECRET:dev-only-jwt-secret-change-me-0123456789abcdef}
+    secret: ${APP_JWT_SECRET:}
     access-token-ttl: PT2H
     refresh-token-ttl: P7D
   # 本地短链域名，B5 明确可配置
@@ -131,8 +133,8 @@ sl:
 payment:
   channels:
     virtual:
-      enabled: true
-      allow-insecure-callback: true
+      enabled: false
+      allow-insecure-callback: false
     alipay:
       enabled: false
       gateway-url: https://openapi-sandbox.dl.alipaydev.com/gateway.do

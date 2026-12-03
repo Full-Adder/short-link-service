@@ -52,6 +52,16 @@ async function main() {
   await page.waitForURL(/\/admin\/dashboard/, { timeout: 15000 })
   await page.getByText('用户总数').waitFor({ timeout: 10000 })
 
+  await page.getByRole('button', { name: '深色' }).click()
+  const theme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'))
+  if (theme !== 'dark') fail('admin dark theme not applied: ' + theme)
+  await page.getByRole('button', { name: '浅色' }).click()
+
+  const errorPage = await context.newPage()
+  await errorPage.goto(API_BASE + '/notexistsbrowser')
+  await errorPage.waitForURL(/\/error\?state=notfound/, { timeout: 10000 })
+  if (!(await errorPage.locator('body').innerText()).match(/404|不存在|失效/)) fail('error page did not render')
+
   if (errors.length > 0) fail('console errors: ' + errors.join(' | '))
   await browser.close()
   console.log('BROWSER E2E PASSED: user=' + email + ', code=' + code)

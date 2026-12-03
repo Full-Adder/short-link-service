@@ -38,7 +38,7 @@ class SchemaIT {
     }
 
     @Test
-    void schemaHasExactlySeventyEightColumns() {
+    void schemaHasExactlyEightyColumns() {
         Integer columns = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM information_schema.columns "
                         + "WHERE table_schema = DATABASE() AND table_name <> 'flyway_schema_history'",
