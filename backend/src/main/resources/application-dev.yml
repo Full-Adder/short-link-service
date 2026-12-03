@@ -1,3 +1,11 @@
 logging:
   level:
     com.shortlink: DEBUG
+app:
+  jwt:
+    secret: dev-only-jwt-secret-change-me-0123456789abcdef
+payment:
+  channels:
+    virtual:
+      enabled: true
+      allow-insecure-callback: true

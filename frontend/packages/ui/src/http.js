@@ -1,4 +1,4 @@
-const BASE_URL = (import.meta.env && import.meta.env.VITE_API_BASE) || 'http://localhost:8080'
+const BASE_URL = (import.meta.env && import.meta.env.VITE_API_BASE) || ''
 
 export class ApiError extends Error {
   constructor(code, message, data, status) {

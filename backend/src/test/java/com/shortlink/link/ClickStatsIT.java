@@ -15,6 +15,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.rabbit.listener.RabbitListenerEndpointRegistry;
+import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -55,6 +57,12 @@ class ClickStatsIT {
 
     @Autowired
     private StringRedisTemplate redisTemplate;
+
+    @Autowired
+    private RabbitListenerEndpointRegistry listenerRegistry;
+
+    @Autowired
+    private RabbitAdmin rabbitAdmin;
 
     private String access;
 
@@ -130,6 +138,32 @@ class ClickStatsIT {
                 "SELECT COUNT(*) FROM link_click_daily WHERE link_id = ? AND stat_date = ?",
                 Integer.class, linkId, LocalDate.now(ZONE));
         assertThat(todayRows).isZero();
+    }
+
+    @Test
+    void poisonEventRetriesThenDeadLetters() throws Exception {
+        long linkId = createLink("https://example.com/poison");
+        rabbitAdmin.purgeQueue(mqNames.clickDeadLetterQueue(), false);
+        String eventId = "t10-poison-" + UUID.randomUUID();
+        send(new ClickEvent(eventId, codeOf(linkId), Long.MAX_VALUE));
+
+        Object dead = rabbitTemplate.receiveAndConvert(mqNames.clickDeadLetterQueue(), 20_000);
+        assertThat(dead).isInstanceOf(ClickEvent.class);
+        assertThat(((ClickEvent) dead).eventId()).isEqualTo(eventId);
+        assertThat(clickCount(linkId)).isZero();
+    }
+
+    private void awaitListenerState(boolean running) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 5_000;
+        while (System.currentTimeMillis() < deadline) {
+            boolean matched = listenerRegistry.getListenerContainers().stream()
+                    .allMatch(container -> container.isRunning() == running);
+            int consumers = rabbitAdmin.getQueueInfo(mqNames.clickQueue()).getConsumerCount();
+            if (matched && ((running && consumers > 0) || (!running && consumers == 0))) {
+                return;
+            }
+            Thread.sleep(50);
+        }
     }
 
     private long createLink(String targetUrl) throws Exception {

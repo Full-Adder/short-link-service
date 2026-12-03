@@ -58,3 +58,8 @@ sl:
 logging:
   level:
     com.shortlink: DEBUG
+payment:
+  channels:
+    virtual:
+      enabled: true
+      allow-insecure-callback: true

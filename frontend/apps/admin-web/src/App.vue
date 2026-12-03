@@ -8,6 +8,20 @@ const route = useRoute()
 const router = useRouter()
 
 const adminEmail = ref(getAdminEmail())
+const THEME_KEY = 'sl-theme'
+const theme = ref(document.documentElement.getAttribute('data-theme') || 'light')
+
+function applyTheme(next) {
+  theme.value = next
+  document.documentElement.setAttribute('data-theme', next)
+  document.documentElement.classList.toggle('dark', next === 'dark')
+  document.documentElement.style.colorScheme = next
+  try { localStorage.setItem(THEME_KEY, next) } catch (error) { /* ignore */ }
+}
+
+function toggleTheme() {
+  applyTheme(theme.value === 'dark' ? 'light' : 'dark')
+}
 const isPublicPage = computed(() => route.meta.public === true)
 const isReadonly = computed(() => route.meta.readonly === true)
 const pageTitle = computed(() => route.meta.title || '管理后台')
@@ -108,6 +122,7 @@ function handleLogout() {
             <span class="admin-user-avatar">管</span>
             <span class="admin-user-email">{{ adminEmail }}</span>
           </div>
+          <el-button text @click="toggleTheme">{{ theme === 'dark' ? '浅色' : '深色' }}</el-button>
           <el-button text @click="handleLogout">退出登录</el-button>
         </div>
       </header>

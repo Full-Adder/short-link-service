@@ -88,6 +88,15 @@ class LinkLifecycleIT {
                 "ACTIVE", "3M", "RANDOM");
         assertThat(post("/api/v1/links/" + expiredId + "/renew", Map.of()).getResponse().getStatus()).isEqualTo(200);
 
+        String longExpiredCode = "t08longexp01";
+        long longExpiredId = insertLink(longExpiredCode, "https://example.com/long-expired",
+                LocalDateTime.now().minusMonths(4), "ACTIVE", "3M", "RANDOM");
+        MvcResult longRenew = post("/api/v1/links/" + longExpiredId + "/renew", Map.of());
+        assertThat(longRenew.getResponse().getStatus()).isEqualTo(200);
+        LocalDateTime renewedExpire = LocalDateTime.parse(
+                json(longRenew).path("data").path("expiresAt").asText().substring(0, 19));
+        assertThat(renewedExpire).isAfter(LocalDateTime.now().plusMonths(2).plusDays(25));
+
         long deletedId = insertLink("t08deleted01", "https://example.com/deleted", null,
                 "DELETED", "3M", "RANDOM");
         assertBiz(post("/api/v1/links/" + deletedId + "/renew", Map.of()), 409, 3008);
