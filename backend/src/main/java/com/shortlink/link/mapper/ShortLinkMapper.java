@@ -37,4 +37,16 @@ public interface ShortLinkMapper extends BaseMapper<ShortLink> {
 
     @Delete("DELETE FROM link_click_daily WHERE link_id = #{linkId}")
     int deleteDailyByLinkId(@Param("linkId") long linkId);
+
+    @org.apache.ibatis.annotations.Update(
+            "UPDATE short_links SET click_count = click_count + #{delta} WHERE id = #{linkId}")
+    int incrementClickCount(@Param("linkId") long linkId, @Param("delta") long delta);
+
+    @org.apache.ibatis.annotations.Insert(
+            "INSERT INTO link_click_daily (link_id, stat_date, click_count) "
+                    + "VALUES (#{linkId}, #{statDate}, #{delta}) "
+                    + "ON DUPLICATE KEY UPDATE click_count = click_count + #{delta}")
+    int upsertDailyClick(@Param("linkId") long linkId,
+                         @Param("statDate") java.time.LocalDate statDate,
+                         @Param("delta") long delta);
 }

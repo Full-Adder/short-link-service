@@ -17,7 +17,12 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.amqp.core.AnonymousQueue;
+import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.TopicExchange;
+import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -59,6 +64,9 @@ class RedirectIT {
     private RabbitTemplate rabbitTemplate;
 
     @Autowired
+    private RabbitAdmin rabbitAdmin;
+
+    @Autowired
     private MqNames mqNames;
 
     private String access;
@@ -82,22 +90,22 @@ class RedirectIT {
         register();
         String code = createLink("https://example.com/redirect-target", "1M");
 
-        drainClickQueue();
-        MvcResult result = redirect(code);
-        assertThat(result.getResponse().getStatus()).isEqualTo(302);
-        assertThat(result.getResponse().getHeader("Location")).isEqualTo("https://example.com/redirect-target");
-        assertThat(result.getResponse().getHeader("Cache-Control")).contains("no-store");
+        Queue probe = new Queue("t09.probe." + System.nanoTime(), false, true, true);
+        rabbitAdmin.declareQueue(probe);
+        rabbitAdmin.declareBinding(BindingBuilder.bind(probe)
+                .to(new TopicExchange(mqNames.clickExchange())).with(mqNames.clickRoutingKey()));
+        try {
+            MvcResult result = redirect(code);
+            assertThat(result.getResponse().getStatus()).isEqualTo(302);
+            assertThat(result.getResponse().getHeader("Location")).isEqualTo("https://example.com/redirect-target");
+            assertThat(result.getResponse().getHeader("Cache-Control")).contains("no-store");
 
-        Message message = null;
-        long deadline = System.currentTimeMillis() + 3000;
-        while (System.currentTimeMillis() < deadline) {
-            message = rabbitTemplate.receive(mqNames.clickQueue(), 300);
-            if (message != null && new String(message.getBody(), StandardCharsets.UTF_8).contains(code)) {
-                break;
-            }
+            Message message = rabbitTemplate.receive(probe.getName(), 3000);
+            assertThat(message).isNotNull();
+            assertThat(new String(message.getBody(), StandardCharsets.UTF_8)).contains(code);
+        } finally {
+            rabbitAdmin.deleteQueue(probe.getName());
         }
-        assertThat(message).isNotNull();
-        assertThat(new String(message.getBody(), StandardCharsets.UTF_8)).contains("\"code\":\"" + code + "\"");
     }
 
     @Test
@@ -189,12 +197,6 @@ class RedirectIT {
 
     private MvcResult redirect(String code) throws Exception {
         return mockMvc.perform(get("/" + code)).andReturn();
-    }
-
-    private void drainClickQueue() {
-        while (rabbitTemplate.receive(mqNames.clickQueue(), 50) != null) {
-            // drain
-        }
     }
 
     private JsonNode json(MvcResult result) throws Exception {

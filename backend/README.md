@@ -93,6 +93,7 @@ curl -s -H "Authorization: Bearer <accessToken>" http://localhost:8080/api/v1/us
 - `GET /{code}`：302 + `Location`（`Cache-Control: no-store`）；已过期 / 已删除 410；暂停 / 不存在 404；IP 超限 429（空响应体）。
 - 跳转缓存：快照 TTL 5 分钟，负缓存 60 秒；封禁 / 会员变更调用 `RedirectCacheService.invalidateByUser` 批量失效。
 - 点击事件投递 RabbitMQ（有界队列 + 独立线程，失败丢弃计数，死信队列 `test.shortlink.click.dlq` 按前缀区分）。
+- T10 消费者：批量 50 条、eventId 去重（TTL 1h）、`click_count` 累加 + `link_click_daily` UPSERT；复用 reset 前的事件丢弃，日期按事件时间归日。
 
 ## 约定（详见 docs/development/01.任务拆分与开发顺序.md §3）
 
