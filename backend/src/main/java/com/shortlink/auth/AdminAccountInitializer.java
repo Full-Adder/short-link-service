@@ -1,8 +1,8 @@
 package com.shortlink.auth;
 
 import java.util.Locale;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
@@ -15,11 +15,11 @@ import org.springframework.stereotype.Component;
  * 规则：库中无 ADMIN 且配置了邮箱 / 口令时创建；已存在则跳过；未配置只 WARN，不阻塞启动。
  * 口令只从环境变量读取，不做一次性口令、不强制改密。
  */
+@Slf4j
 @Component
 @Order(1)
+@RequiredArgsConstructor
 public class AdminAccountInitializer implements ApplicationRunner {
-
-    private static final Logger log = LoggerFactory.getLogger(AdminAccountInitializer.class);
 
     private static final String COUNT_ADMIN_SQL = "SELECT COUNT(*) FROM users WHERE role = 'ADMIN'";
     private static final String COUNT_EMAIL_SQL = "SELECT COUNT(*) FROM users WHERE email = ?";
@@ -29,14 +29,6 @@ public class AdminAccountInitializer implements ApplicationRunner {
     private final JdbcTemplate jdbcTemplate;
     private final AdminAccountProperties properties;
     private final PasswordEncoder passwordEncoder;
-
-    public AdminAccountInitializer(JdbcTemplate jdbcTemplate,
-                                   AdminAccountProperties properties,
-                                   PasswordEncoder passwordEncoder) {
-        this.jdbcTemplate = jdbcTemplate;
-        this.properties = properties;
-        this.passwordEncoder = passwordEncoder;
-    }
 
     @Override
     public void run(ApplicationArguments args) {

@@ -1,7 +1,7 @@
 package com.shortlink.infra.cache;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
@@ -14,17 +14,13 @@ import org.springframework.stereotype.Component;
  * 启动时探测 Redis 连通性：成功打日志；失败只 WARN，不阻塞启动。
  * 运行期缓存不可用时的降级由各调用方负责（NFR-11）。
  */
+@Slf4j
 @Component
 @Order(2)
+@RequiredArgsConstructor
 public class RedisStartupChecker implements ApplicationRunner {
 
-    private static final Logger log = LoggerFactory.getLogger(RedisStartupChecker.class);
-
     private final StringRedisTemplate redisTemplate;
-
-    public RedisStartupChecker(StringRedisTemplate redisTemplate) {
-        this.redisTemplate = redisTemplate;
-    }
 
     @Override
     public void run(ApplicationArguments args) {

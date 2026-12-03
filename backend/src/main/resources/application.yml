@@ -75,10 +75,28 @@ app:
   admin:
     email: ${APP_ADMIN_EMAIL:}
     password: ${APP_ADMIN_PASSWORD:}
+  # T03：JWT（HMAC-SHA256；密钥只从环境变量注入，生产必须覆盖）
+  jwt:
+    secret: ${APP_JWT_SECRET:dev-only-jwt-secret-change-me-0123456789abcdef}
+    access-token-ttl: PT2H
+    refresh-token-ttl: P7D
   # 本地短链域名，B5 明确可配置
   short-domain: http://localhost:8080
   cors:
     allowed-origins: http://localhost:5173,http://localhost:5174
+
+# T03：限流（D7 / D-08，阈值全部配置化）
+sl:
+  rate-limit:
+    rules:
+      login:
+        path: /api/v1/auth/login
+        limit: 5
+        window: PT1M
+      register:
+        path: /api/v1/auth/register
+        limit: 3
+        window: PT1H
 
 logging:
   pattern:
