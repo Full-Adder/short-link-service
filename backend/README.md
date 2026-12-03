@@ -88,6 +88,12 @@ curl -s -H "Authorization: Bearer <accessToken>" http://localhost:8080/api/v1/us
 - 创建限流 10 次/分钟/用户（`sl.rate-limit.rules.create`，D-15）。
 - 复用后 click_count / renew_count 归零、日聚合清除，并写 `sl:click:reset:{linkId}`（D-10）。
 
+## 跳转（T09）
+
+- `GET /{code}`：302 + `Location`（`Cache-Control: no-store`）；已过期 / 已删除 410；暂停 / 不存在 404；IP 超限 429（空响应体）。
+- 跳转缓存：快照 TTL 5 分钟，负缓存 60 秒；封禁 / 会员变更调用 `RedirectCacheService.invalidateByUser` 批量失效。
+- 点击事件投递 RabbitMQ（有界队列 + 独立线程，失败丢弃计数，死信队列 `test.shortlink.click.dlq` 按前缀区分）。
+
 ## 约定（详见 docs/development/01.任务拆分与开发顺序.md §3）
 
 - 统一响应：`{code,message,data,traceId}`，成功 `code=0`；错误码见 `common/error/ErrorCode`。

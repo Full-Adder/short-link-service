@@ -42,6 +42,16 @@ spring:
           max-idle: 8
           min-idle: 0
 
+  # T09：RabbitMQ 点击事件
+  rabbitmq:
+    host: ${RABBITMQ_HOST:127.0.0.1}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        acknowledge-mode: manual
+
   jackson:
     time-zone: Asia/Shanghai
     default-property-inclusion: always
@@ -75,6 +85,9 @@ app:
   admin:
     email: ${APP_ADMIN_EMAIL:}
     password: ${APP_ADMIN_PASSWORD:}
+  # T09：MQ 名称前缀（测试 profile 用 test.，避免串消息）
+  mq:
+    prefix: ${MQ_PREFIX:}
   # T03：JWT（HMAC-SHA256；密钥只从环境变量注入，生产必须覆盖）
   jwt:
     secret: ${APP_JWT_SECRET:dev-only-jwt-secret-change-me-0123456789abcdef}
@@ -102,6 +115,11 @@ sl:
         limit: 10
         window: PT1M
         dimension: USER
+      redirect:
+        path: /{code}
+        limit: 60
+        window: PT1S
+        dimension: IP
 
 # T05：短码（BR-03 / BR-05 / API §1.6）
 shortlink:
