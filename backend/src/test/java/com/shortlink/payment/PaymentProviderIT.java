@@ -90,6 +90,17 @@ class PaymentProviderIT {
         assertThat(vipExpire()).isAfter(LocalDateTime.now().plusDays(29));
 
         String wechatOrder = createOrderForPlan("WECHAT", "VIP_YEARLY");
+        String crossSignature = PaymentSignature.sign("test-secret",
+                PaymentSignature.canonical(wechatOrder, "199.00", "cross-1", "SUCCESS"));
+        MvcResult crossChannel = mockMvc.perform(post("/api/v1/payment/callback/alipay")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "orderNo", wechatOrder, "result", "SUCCESS",
+                                "notificationId", "cross-1", "amount", "199.00", "signature", crossSignature))))
+                .andReturn();
+        assertThat(crossChannel.getResponse().getStatus()).isEqualTo(400);
+        assertThat(orderStatus(wechatOrder)).isEqualTo("PENDING");
+
         String wechatSignature = PaymentSignature.sign("test-secret",
                 PaymentSignature.canonical(wechatOrder, "199.00", "wechat-n1", "SUCCESS"));
         MvcResult wechatCallback = mockMvc.perform(post("/api/v1/payment/callback/wechat")
