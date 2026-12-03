@@ -6,7 +6,7 @@ Spring Boot 3.5.6 / Java 21 / MyBatis-Plus 3.5.12 / MySQL 8.4 / Redis 8 / Rabbit
 
 - MySQL：库 `shortlink`（开发）与 `shortlink_test`（集成测试），Flyway 启动时自动建表。
 - Redis：测试 profile 使用 db 15（`application-test.yml`）。
-- 环境变量：`DB_URL` / `DB_USERNAME` / `DB_PASSWORD`、`REDIS_HOST` / `REDIS_PORT`、`APP_ADMIN_EMAIL` / `APP_ADMIN_PASSWORD`（预置管理员，D-02）。
+- 环境变量：`DB_URL` / `DB_USERNAME` / `DB_PASSWORD`、`REDIS_HOST` / `REDIS_PORT`、`APP_ADMIN_EMAIL` / `APP_ADMIN_PASSWORD`（预置管理员，D-02）、`APP_JWT_SECRET`（JWT 密钥，≥32 字节；生产必须覆盖，D-14）。
 - 沙箱内可用工作区实例：`.local/mysql-data`（3306）、`.local/redis`（6379），不依赖 brew services。
 
 ## 构建与测试
@@ -35,6 +35,26 @@ curl http://localhost:8080/actuator/health     # {"status":"UP",...}
 - Redis 不可用时启动不失败（WARN），运行期由调用方降级；此时 `/actuator/health` 可能为 DOWN。
 
 只暴露 `health` 端点；`/actuator/env` 等一律 404。
+
+## 认证接口（T03）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/v1/auth/register` | 邮箱注册；密码 8–64 位且含字母与数字 |
+| POST | `/api/v1/auth/login` | 邮箱 + 密码；封禁用户 2003，密码错误 4004 |
+| POST | `/api/v1/auth/refresh` | 刷新并轮换 refresh token；旧令牌立即失效 |
+| POST | `/api/v1/auth/logout` | 需 access token；可选 body `{"refreshToken":"..."}` |
+
+```bash
+# 注册（返回 accessToken / refreshToken / expiresIn / user）
+curl -s -X POST http://localhost:8080/api/v1/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"alice@example.com","password":"Str0ngPass1"}'
+```
+
+- access token：HS256，`aud=user`，2 小时；refresh token：随机串，7 天，仅 SHA-256 落库。
+- 令牌版本号缓存在 Redis `sl:user:tv:{userId}`（30 分钟），封禁 / 改密后递增并删 key。
+- 限流：登录 5 次/分/IP、注册 3 次/时/IP（`sl.rate-limit.rules.*` 可配，D-15）；超限 429 + 1002。
 
 ## 约定（详见 docs/development/01.任务拆分与开发顺序.md §3）
 

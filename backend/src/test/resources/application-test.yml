@@ -22,6 +22,22 @@ app:
   admin:
     email: ${APP_ADMIN_EMAIL:}
     password: ${APP_ADMIN_PASSWORD:}
+  jwt:
+    secret: test-only-jwt-secret-change-me-0123456789abcdef
+    access-token-ttl: PT2H
+    refresh-token-ttl: P7D
+sl:
+  rate-limit:
+    rules:
+      login:
+        path: /api/v1/auth/login
+        limit: 1000
+        window: PT1M
+      register:
+        path: /api/v1/auth/register
+        limit: 1000
+        window: PT1H
+
 logging:
   level:
     com.shortlink: DEBUG
