@@ -98,6 +98,28 @@ sl:
         limit: 3
         window: PT1H
 
+# T05：短码（BR-03 / BR-05 / API §1.6）
+shortlink:
+  random-code-length: 7
+  reserved-codes:
+    - actuator
+    - administrator
+    - api-docs
+    - admin-panel
+    - admin-console
+    - dashboard
+    - callback
+    - payment-callback
+    - service-worker
+    - sitemap.xml
+    - robots.txt
+    - well-known
+    - internal
+    - static-files
+    - health-check
+    - user-center
+    - openapi-docs
+
 logging:
   pattern:
     console: "%d{HH:mm:ss.SSS} %-5level [%X{traceId:-}] %logger{36} - %msg%n"

@@ -8,6 +8,7 @@ Spring Boot 3.5.6 / Java 21 / MyBatis-Plus 3.5.12 / MySQL 8.4 / Redis 8 / Rabbit
 - Redis：测试 profile 使用 db 15（`application-test.yml`）。
 - 环境变量：`DB_URL` / `DB_USERNAME` / `DB_PASSWORD`、`REDIS_HOST` / `REDIS_PORT`、`APP_ADMIN_EMAIL` / `APP_ADMIN_PASSWORD`（预置管理员，D-02）、`APP_JWT_SECRET`（JWT 密钥，≥32 字节；生产必须覆盖，D-14）。
 - 沙箱内可用工作区实例：`.local/mysql-data`（3306）、`.local/redis`（6379），不依赖 brew services。
+- 短码：`shortlink.random-code-length`（默认 7）、`shortlink.reserved-codes`（17 个保留字，见 `application.yml`）。
 
 ## 构建与测试
 
