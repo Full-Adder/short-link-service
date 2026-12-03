@@ -119,3 +119,11 @@ curl -s -H "Authorization: Bearer <accessToken>" http://localhost:8080/api/v1/us
 - 每个请求带 `X-Trace-Id`（响应头与响应体一致），日志 pattern 已接入 MDC。
 - 时间：对外 ISO 8601 带 `+08:00`；业务代码统一注入 `Clock`，禁止 `now()`。
 - 金额：`BigDecimal` + `DECIMAL(10,2)`，JSON 输出字符串。
+
+## 前端（T14/T15）
+
+- 目录：`frontend/`（pnpm workspace + `packages/ui` + `apps/user-web` + `apps/admin-web`）。
+- 安装：`cd frontend && npx --yes pnpm@9.15.0 install`。
+- 开发：`npx pnpm --filter user-web dev`（5173）、`npx pnpm --filter admin-web dev`（5174）。
+- 构建：`npx pnpm -r build`（双端 `dist/`）。
+- E2E：`node scripts/e2e/api-flow.mjs`；浏览器级 `scripts/e2e/browser-flow.mjs`（需 Playwright + 本机 Chrome）。

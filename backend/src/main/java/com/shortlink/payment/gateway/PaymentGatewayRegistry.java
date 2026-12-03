@@ -24,4 +24,8 @@ public class PaymentGatewayRegistry {
         PaymentGateway gateway = get(provider);
         return gateway != null && gateway.enabled();
     }
+
+    public java.util.List<PaymentGateway> enabledGateways() {
+        return gateways.values().stream().filter(PaymentGateway::enabled).toList();
+    }
 }

@@ -1,0 +1,10 @@
+{
+  "name": "shortlink-frontend",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "build:user": "pnpm --filter user-web build",
+    "build:admin": "pnpm --filter admin-web build",
+    "build": "pnpm -r build"
+  }
+}

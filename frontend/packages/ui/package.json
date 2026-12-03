@@ -1,0 +1,11 @@
+{
+  "name": "@shortlink/ui",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./src/tokens.css",
+    "./styles.css": "./src/styles.css",
+    "./api": "./src/http.js",
+    "./auth": "./src/auth.js"
+  }
+}
