@@ -26,6 +26,10 @@ public record LinkVO(
         LocalDateTime updatedAt) {
 
     public static LinkVO from(ShortLink link, String shortDomain) {
+        return from(link, shortDomain, link.getStatus());
+    }
+
+    public static LinkVO from(ShortLink link, String shortDomain, String status) {
         boolean permanent = link.getExpiresAt() == null;
         return new LinkVO(
                 link.getId(),
@@ -33,7 +37,7 @@ public record LinkVO(
                 shortDomain + "/" + link.getCode(),
                 link.getTargetUrl(),
                 link.getRemark(),
-                link.getStatus(),
+                status,
                 link.getExpiresAt(),
                 permanent,
                 link.getClickCount() == null ? 0 : link.getClickCount(),

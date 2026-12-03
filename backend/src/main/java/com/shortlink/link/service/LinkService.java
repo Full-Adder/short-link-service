@@ -14,7 +14,7 @@ import com.shortlink.link.dto.QuotaResponse;
 import com.shortlink.link.entity.ShortLink;
 import com.shortlink.link.mapper.ShortLinkMapper;
 import com.shortlink.link.shortcode.ShortCodeService;
-import java.net.URI;
+import com.shortlink.link.validation.TargetUrlValidator;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -52,6 +52,7 @@ public class LinkService {
     private final ShortCodeService shortCodeService;
     private final PoolService poolService;
     private final StringRedisTemplate redisTemplate;
+    private final TargetUrlValidator targetUrlValidator;
     private final Clock clock;
 
     @Value("${app.short-domain:http://localhost:8080}")
@@ -59,7 +60,7 @@ public class LinkService {
 
     @Transactional
     public CreateLinkResponse create(long userId, CreateLinkRequest request) {
-        String targetUrl = validateTargetUrl(request.targetUrl());
+        String targetUrl = targetUrlValidator.validate(request.targetUrl());
         String expiry = normalizeExpiry(request.expiry());
         boolean permanent = "PERMANENT".equals(expiry);
         String customCode = blankToNull(request.code());
@@ -202,24 +203,6 @@ public class LinkService {
             log.warn("5 秒去重缓存不可用，按新建处理: {}", ex.getMessage());
             return null;
         }
-    }
-
-    private String validateTargetUrl(String rawTargetUrl) {
-        String targetUrl = rawTargetUrl == null ? null : rawTargetUrl.trim();
-        if (targetUrl == null || targetUrl.isEmpty() || targetUrl.length() > 2048) {
-            throw new BizException(ErrorCode.TARGET_URL_INVALID);
-        }
-        try {
-            URI uri = URI.create(targetUrl);
-            String scheme = uri.getScheme();
-            if (scheme == null || (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))
-                    || uri.getHost() == null) {
-                throw new BizException(ErrorCode.TARGET_URL_INVALID);
-            }
-        } catch (IllegalArgumentException ex) {
-            throw new BizException(ErrorCode.TARGET_URL_INVALID);
-        }
-        return targetUrl;
     }
 
     private static String normalizeExpiry(String rawExpiry) {
