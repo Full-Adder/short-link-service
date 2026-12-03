@@ -56,6 +56,21 @@ curl -s -X POST http://localhost:8080/api/v1/auth/register \
 - 令牌版本号缓存在 Redis `sl:user:tv:{userId}`（30 分钟），封禁 / 改密后递增并删 key。
 - 限流：登录 5 次/分/IP、注册 3 次/时/IP（`sl.rate-limit.rules.*` 可配，D-15）；超限 429 + 1002。
 
+## 个人资料与改密（T04）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/v1/users/me` | 当前用户 + `vip` / `pool` 派生字段 |
+| PATCH | `/api/v1/users/me` | 改昵称（1–20 字符） |
+| PUT | `/api/v1/users/me/password` | 旧密码 + 新密码（8–64 位、字母数字） |
+
+```bash
+curl -s -H "Authorization: Bearer <accessToken>" http://localhost:8080/api/v1/users/me
+```
+
+- #5 返回 `vip.isVip` / `expireAt` 与 `pool.used` / `capacity` / `tier` / `restorableCount`；池位计数直接读 `short_links`（T06/T08 复用同一口径）。
+- 改密后 `token_version` 递增并删 Redis key：所有旧 access 立即 401；其他会话 refresh 被吊销，当前会话用 refresh 换新 access。
+
 ## 约定（详见 docs/development/01.任务拆分与开发顺序.md §3）
 
 - 统一响应：`{code,message,data,traceId}`，成功 `code=0`；错误码见 `common/error/ErrorCode`。
