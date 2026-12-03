@@ -32,6 +32,23 @@ public class MembershipService {
     }
 
     @Transactional
+    public LocalDateTime setExpireAt(long userId, LocalDateTime newExpireAt) {
+        Long locked = membershipUserMapper.lockUser(userId);
+        if (locked == null) {
+            throw new BizException(ErrorCode.TOKEN_INVALID);
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDateTime current = membershipUserMapper.selectVipExpireAt(userId);
+        LocalDateTime base = current != null && current.isAfter(now) ? current : now;
+        if (newExpireAt == null || !newExpireAt.isAfter(base)) {
+            throw new BizException(ErrorCode.VIP_DOWNGRADE_FORBIDDEN);
+        }
+        membershipUserMapper.updateVipExpireAt(userId, newExpireAt);
+        redirectCacheService.invalidateByUser(userId);
+        return newExpireAt;
+    }
+
+    @Transactional
     public LocalDateTime extend(long userId, int days) {
         if (days <= 0) {
             throw new BizException(ErrorCode.VALIDATION_FAILED);

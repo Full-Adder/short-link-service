@@ -1,0 +1,213 @@
+package com.shortlink.admin;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class AdminIT {
+
+    private static final String ADMIN_EMAIL = "t13-admin@short.example.com";
+    private static final String USER_EMAIL = "t13-user@short.example.com";
+    private static final String PASSWORD = "Str0ngPass1";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    private String adminAccess;
+    private String userAccess;
+    private long userId;
+    private String userLinkCode;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        clean();
+        jdbcTemplate.update("INSERT INTO users (email, password_hash, role, status) VALUES (?, ?, 'ADMIN', 'ACTIVE')",
+                ADMIN_EMAIL, passwordEncoder.encode(PASSWORD));
+        MvcResult register = mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("email", USER_EMAIL, "password", PASSWORD))))
+                .andReturn();
+        assertThat(register.getResponse().getStatus()).isEqualTo(201);
+        userAccess = json(register).path("data").path("accessToken").asText();
+        userId = jdbcTemplate.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, USER_EMAIL);
+
+        MvcResult adminLogin = mockMvc.perform(post("/api/v1/admin/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("email", ADMIN_EMAIL, "password", PASSWORD))))
+                .andReturn();
+        assertThat(adminLogin.getResponse().getStatus()).isEqualTo(200);
+        adminAccess = json(adminLogin).path("data").path("accessToken").asText();
+
+        MvcResult link = mockMvc.perform(post("/api/v1/links")
+                        .header("Authorization", "Bearer " + userAccess)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                Map.of("targetUrl", "https://example.com/admin", "expiry", "3M"))))
+                .andReturn();
+        assertThat(link.getResponse().getStatus()).isEqualTo(201);
+        userLinkCode = json(link).path("data").path("link").path("code").asText();
+    }
+
+    @AfterEach
+    void tearDown() {
+        clean();
+    }
+
+    @Test
+    void adminLoginAndRoleIsolation() throws Exception {
+        MvcResult userOnAdmin = get("/api/v1/admin/users", userAccess);
+        assertThat(userOnAdmin.getResponse().getStatus()).isEqualTo(403);
+        assertThat(json(userOnAdmin).path("code").asInt()).isEqualTo(2005);
+
+        MvcResult normalOnAdminLogin = mockMvc.perform(post("/api/v1/admin/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("email", USER_EMAIL, "password", PASSWORD))))
+                .andReturn();
+        assertThat(normalOnAdminLogin.getResponse().getStatus()).isEqualTo(403);
+        assertThat(json(normalOnAdminLogin).path("code").asInt()).isEqualTo(2005);
+
+        MvcResult users = get("/api/v1/admin/users?keyword=t13-", adminAccess);
+        assertThat(users.getResponse().getStatus()).isEqualTo(200);
+        assertThat(json(users).path("data").path("total").asLong()).isGreaterThanOrEqualTo(1);
+    }
+
+    @Test
+    void banAndUnbanTakeEffectAndAudit() throws Exception {
+        assertThat(mockMvc.perform(post("/api/v1/admin/users/" + userId + "/ban")
+                        .header("Authorization", "Bearer " + adminAccess)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("reason", "滥用"))))
+                .andReturn().getResponse().getStatus()).isEqualTo(200);
+
+        assertThat(jdbcTemplate.queryForObject("SELECT status FROM users WHERE id = ?", String.class, userId))
+                .isEqualTo("BANNED");
+        MvcResult afterBan = get("/api/v1/users/me", userAccess);
+        assertThat(afterBan.getResponse().getStatus()).isEqualTo(401);
+        assertThat(json(afterBan).path("code").asInt()).isEqualTo(2001);
+
+        MvcResult redirect = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/" + userLinkCode)).andReturn();
+        assertThat(redirect.getResponse().getStatus()).isEqualTo(404);
+
+        assertThat(mockMvc.perform(post("/api/v1/admin/users/" + userId + "/unban")
+                        .header("Authorization", "Bearer " + adminAccess)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("reason", "申诉通过"))))
+                .andReturn().getResponse().getStatus()).isEqualTo(200);
+        assertThat(jdbcTemplate.queryForObject("SELECT status FROM users WHERE id = ?", String.class, userId))
+                .isEqualTo("ACTIVE");
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM admin_audit_logs WHERE target_user_id = ?", Integer.class, userId))
+                .isEqualTo(2);
+    }
+
+    @Test
+    void adjustVipOnlyExtendsAndIsAudited() throws Exception {
+        String future = LocalDateTime.now().plusDays(30).withNano(0).toString();
+        MvcResult adjusted = mockMvc.perform(post("/api/v1/admin/users/" + userId + "/vip")
+                        .header("Authorization", "Bearer " + adminAccess)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("expireAt", future, "reason", "补偿"))))
+                .andReturn();
+        assertThat(adjusted.getResponse().getStatus()).isEqualTo(200);
+
+        String earlier = LocalDateTime.now().plusDays(1).withNano(0).toString();
+        MvcResult downgrade = mockMvc.perform(post("/api/v1/admin/users/" + userId + "/vip")
+                        .header("Authorization", "Bearer " + adminAccess)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("expireAt", earlier, "reason", "降级"))))
+                .andReturn();
+        assertThat(downgrade.getResponse().getStatus()).isEqualTo(422);
+        assertThat(json(downgrade).path("code").asInt()).isEqualTo(3019);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM admin_audit_logs WHERE action_type = 'ADJUST_VIP'", Integer.class))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void ordersLinksOverviewAndTrend() throws Exception {
+        MvcResult order = mockMvc.perform(post("/api/v1/orders")
+                        .header("Authorization", "Bearer " + userAccess)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("planCode", "VIP_MONTHLY", "provider", "VIRTUAL"))))
+                .andReturn();
+        assertThat(order.getResponse().getStatus()).isEqualTo(201);
+
+        JsonNode orders = json(get("/api/v1/admin/orders?userEmail=t13-user", adminAccess)).path("data");
+        assertThat(orders.path("total").asLong()).isEqualTo(1);
+
+        JsonNode links = json(get("/api/v1/admin/links?keyword=" + userLinkCode.substring(0, 3), adminAccess)).path("data");
+        assertThat(links.path("total").asLong()).isGreaterThanOrEqualTo(1);
+
+        Long linkId = jdbcTemplate.queryForObject(
+                "SELECT id FROM short_links WHERE code = ?", Long.class, userLinkCode);
+        jdbcTemplate.update("INSERT INTO link_click_daily (link_id, stat_date, click_count) VALUES (?, ?, ?)",
+                linkId, LocalDate.now().minusDays(1), 5);
+
+        JsonNode trend = json(get("/api/v1/admin/links/" + linkId + "/click-trend?days=7", adminAccess)).path("data");
+        assertThat(trend.path("days").asInt()).isEqualTo(7);
+        assertThat(trend.path("points").size()).isEqualTo(7);
+        assertThat(trend.path("total").asLong()).isEqualTo(5);
+
+        JsonNode overview = json(get("/api/v1/admin/overview", adminAccess)).path("data");
+        assertThat(overview.path("userCount").asLong()).isGreaterThanOrEqualTo(2);
+        assertThat(overview.path("linkCount").asLong()).isGreaterThanOrEqualTo(1);
+        assertThat(overview.path("revenueThisMonth").asText()).isNotBlank();
+    }
+
+    private MvcResult get(String url, String token) throws Exception {
+        return mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(url)
+                        .header("Authorization", "Bearer " + token))
+                .andReturn();
+    }
+
+    private JsonNode json(MvcResult result) throws Exception {
+        return objectMapper.readTree(result.getResponse().getContentAsString());
+    }
+
+    private void clean() {
+        jdbcTemplate.update("DELETE FROM payment_callbacks WHERE order_no LIKE 'SL%'");
+        jdbcTemplate.update("DELETE FROM orders WHERE user_id IN "
+                + "(SELECT id FROM users WHERE email LIKE 't13-%')");
+        jdbcTemplate.update("DELETE FROM link_click_daily WHERE link_id IN "
+                + "(SELECT id FROM short_links WHERE user_id IN "
+                + "(SELECT id FROM users WHERE email LIKE 't13-%'))");
+        jdbcTemplate.update("DELETE FROM short_links WHERE user_id IN "
+                + "(SELECT id FROM users WHERE email LIKE 't13-%')");
+        jdbcTemplate.update("DELETE FROM admin_audit_logs WHERE target_user_id IN "
+                + "(SELECT id FROM users WHERE email LIKE 't13-%')");
+        jdbcTemplate.update("DELETE FROM user_sessions WHERE user_id IN "
+                + "(SELECT id FROM users WHERE email LIKE 't13-%')");
+        jdbcTemplate.update("DELETE FROM users WHERE email LIKE 't13-%'");
+    }
+}

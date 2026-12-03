@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
 public class JwtService {
 
     public static final String USER_AUDIENCE = "user";
+    public static final String ADMIN_AUDIENCE = "admin";
 
     private final SecretKey key;
     private final JwtProperties properties;
@@ -31,9 +32,10 @@ public class JwtService {
 
     public String issueAccessToken(long userId, long sessionId, int tokenVersion, String role) {
         Instant now = clock.instant();
+        String audience = "ADMIN".equalsIgnoreCase(role) ? ADMIN_AUDIENCE : USER_AUDIENCE;
         return Jwts.builder()
                 .subject(Long.toString(userId))
-                .audience().add(USER_AUDIENCE).and()
+                .audience().add(audience).and()
                 .claim("sid", sessionId)
                 .claim("tv", tokenVersion)
                 .claim("role", role)
@@ -46,7 +48,6 @@ public class JwtService {
     public JwtPayload parseAccessToken(String token) {
         Claims claims = Jwts.parser()
                 .verifyWith(key)
-                .requireAudience(USER_AUDIENCE)
                 .clock(() -> Date.from(clock.instant()))
                 .build()
                 .parseSignedClaims(token)

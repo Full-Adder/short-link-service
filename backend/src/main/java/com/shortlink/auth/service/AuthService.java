@@ -65,7 +65,20 @@ public class AuthService {
     }
 
     @Transactional
+    public AuthResponse loginAdmin(String rawEmail, String rawPassword, String ip, String userAgent) {
+        AuthResponse response = doLogin(rawEmail, rawPassword, ip, userAgent);
+        if (!"ADMIN".equals(response.user().role())) {
+            throw new BizException(ErrorCode.ADMIN_PERMISSION_REQUIRED);
+        }
+        return response;
+    }
+
+    @Transactional
     public AuthResponse login(String rawEmail, String rawPassword, String ip, String userAgent) {
+        return doLogin(rawEmail, rawPassword, ip, userAgent);
+    }
+
+    private AuthResponse doLogin(String rawEmail, String rawPassword, String ip, String userAgent) {
         String email = normalizeEmail(rawEmail);
         User user = userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getEmail, email));
         if (user == null || !passwordEncoder.matches(rawPassword, user.getPasswordHash())) {
