@@ -97,6 +97,11 @@ sl:
         path: /api/v1/auth/register
         limit: 3
         window: PT1H
+      create:
+        path: /api/v1/links
+        limit: 10
+        window: PT1M
+        dimension: USER
 
 # T05：短码（BR-03 / BR-05 / API §1.6）
 shortlink:

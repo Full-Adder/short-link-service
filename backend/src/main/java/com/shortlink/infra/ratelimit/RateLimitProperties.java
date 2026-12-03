@@ -30,5 +30,7 @@ public class RateLimitProperties {
         private String path;
         private int limit;
         private Duration window;
+        /** 维度：IP（过滤器）或 USER（业务层，如创建 / 下单）。 */
+        private String dimension = "IP";
     }
 }

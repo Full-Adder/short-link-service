@@ -1,0 +1,34 @@
+package com.shortlink.link.mapper;
+
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.shortlink.link.entity.ShortLink;
+import java.time.LocalDateTime;
+import org.apache.ibatis.annotations.Delete;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+
+public interface ShortLinkMapper extends BaseMapper<ShortLink> {
+
+    /** 池位并发锁锚点（D2）：锁 users 行，事务内完成 COUNT → 判定 → 写入。 */
+    @Select("SELECT id FROM users WHERE id = #{userId} FOR UPDATE")
+    Long lockUserRow(@Param("userId") long userId);
+
+    @Select("SELECT COUNT(*) FROM short_links WHERE user_id = #{userId}")
+    long countByUser(@Param("userId") long userId);
+
+    @Select("SELECT COUNT(*) FROM short_links WHERE user_id = #{userId} "
+            + "AND (status = 'DELETED' OR (status = 'ACTIVE' AND expires_at IS NOT NULL AND expires_at <= #{now}))")
+    long countRestorable(@Param("userId") long userId, @Param("now") LocalDateTime now);
+
+    /** 池满时取「失效时间最早」的槽位并加锁（03 §5.4）：删除取 deleted_at，过期取 expires_at。 */
+    @Select("SELECT * FROM short_links WHERE user_id = #{userId} "
+            + "AND (status = 'DELETED' OR (status = 'ACTIVE' AND expires_at IS NOT NULL AND expires_at <= #{now})) "
+            + "ORDER BY CASE WHEN status = 'DELETED' THEN deleted_at ELSE expires_at END ASC LIMIT 1 FOR UPDATE")
+    ShortLink selectReusableCandidate(@Param("userId") long userId, @Param("now") LocalDateTime now);
+
+    @Select("SELECT vip_expire_at FROM users WHERE id = #{userId}")
+    LocalDateTime selectVipExpireAt(@Param("userId") long userId);
+
+    @Delete("DELETE FROM link_click_daily WHERE link_id = #{linkId}")
+    int deleteDailyByLinkId(@Param("linkId") long linkId);
+}

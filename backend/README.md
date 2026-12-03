@@ -72,6 +72,18 @@ curl -s -H "Authorization: Bearer <accessToken>" http://localhost:8080/api/v1/us
 - #5 返回 `vip.isVip` / `expireAt` 与 `pool.used` / `capacity` / `tier` / `restorableCount`；池位计数直接读 `short_links`（T06/T08 复用同一口径）。
 - 改密后 `token_version` 递增并删 Redis key：所有旧 access 立即 401；其他会话 refresh 被吊销，当前会话用 refresh 换新 access。
 
+## 短链接口（T06）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/v1/links` | 创建短链；`expiry` = 7D / 1M / 3M / PERMANENT；池满自动复用最早失效槽位 |
+| GET | `/api/v1/links/quota` | 池位用量：used / capacity / tier / restorableCount |
+
+- 自定义短码与 PERMANENT 仅 VIP；自定义码 8–20 位且不含保留字。
+- 同用户 + 同 targetUrl 5 秒内重复提交返回首次结果（`deduplicated=true`，HTTP 200）。
+- 创建限流 10 次/分钟/用户（`sl.rate-limit.rules.create`，D-15）。
+- 复用后 click_count / renew_count 归零、日聚合清除，并写 `sl:click:reset:{linkId}`（D-10）。
+
 ## 约定（详见 docs/development/01.任务拆分与开发顺序.md §3）
 
 - 统一响应：`{code,message,data,traceId}`，成功 `code=0`；错误码见 `common/error/ErrorCode`。

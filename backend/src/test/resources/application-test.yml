@@ -37,6 +37,11 @@ sl:
         path: /api/v1/auth/register
         limit: 1000
         window: PT1H
+      create:
+        path: /api/v1/links
+        limit: 1000
+        window: PT1M
+        dimension: USER
 
 logging:
   level:
