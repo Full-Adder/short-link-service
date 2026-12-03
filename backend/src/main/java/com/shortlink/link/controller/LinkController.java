@@ -12,7 +12,10 @@ import com.shortlink.link.dto.CreateLinkRequest;
 import com.shortlink.link.dto.CreateLinkResponse;
 import com.shortlink.link.dto.LinkVO;
 import com.shortlink.link.dto.QuotaResponse;
+import com.shortlink.link.dto.RestorableLinkVO;
+import com.shortlink.link.dto.RestoreLinkRequest;
 import com.shortlink.link.dto.UpdateLinkRequest;
+import com.shortlink.link.service.LinkLifecycleService;
 import com.shortlink.link.service.LinkManagementService;
 import com.shortlink.link.service.LinkService;
 import jakarta.validation.Valid;
@@ -40,6 +43,7 @@ public class LinkController {
 
     private final LinkService linkService;
     private final LinkManagementService linkManagementService;
+    private final LinkLifecycleService linkLifecycleService;
     private final RateLimitService rateLimitService;
     private final RateLimitProperties rateLimitProperties;
 
@@ -56,6 +60,31 @@ public class LinkController {
     @GetMapping("/quota")
     public ApiResponse<QuotaResponse> quota(@AuthenticationPrincipal AuthUser authUser) {
         return ApiResponse.success(linkService.quota(authUser.userId()));
+    }
+
+    @GetMapping("/restorable")
+    public ApiResponse<PageResponse<RestorableLinkVO>> restorable(
+            @AuthenticationPrincipal AuthUser authUser,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ApiResponse.success(linkLifecycleService.restorable(authUser.userId(), page, size));
+    }
+
+    @PostMapping("/{id}/renew")
+    public ApiResponse<LinkVO> renew(@AuthenticationPrincipal AuthUser authUser, @PathVariable long id) {
+        return ApiResponse.success(linkLifecycleService.renew(authUser.userId(), id));
+    }
+
+    @PostMapping("/{id}/permanent")
+    public ApiResponse<LinkVO> makePermanent(@AuthenticationPrincipal AuthUser authUser, @PathVariable long id) {
+        return ApiResponse.success(linkLifecycleService.makePermanent(authUser.userId(), id));
+    }
+
+    @PostMapping("/{id}/restore")
+    public ApiResponse<LinkVO> restore(@AuthenticationPrincipal AuthUser authUser,
+                                       @PathVariable long id,
+                                       @jakarta.validation.Valid @RequestBody RestoreLinkRequest request) {
+        return ApiResponse.success(linkLifecycleService.restore(authUser.userId(), id, request));
     }
 
     @GetMapping

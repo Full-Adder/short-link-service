@@ -82,6 +82,10 @@ curl -s -H "Authorization: Bearer <accessToken>" http://localhost:8080/api/v1/us
 | GET | `/api/v1/links/{id}` | 详情；过期 410 / 3006，删除 410 / 3007，越权 404 / 2004 |
 | PATCH | `/api/v1/links/{id}` | 改 targetUrl / remark / enabled；不接受 code / expiry |
 | DELETE | `/api/v1/links/{id}` | 逻辑删除，不释放池位 |
+| GET | `/api/v1/links/restorable` | 可恢复列表（DELETED / EXPIRED + invalidatedAt） |
+| POST | `/api/v1/links/{id}/renew` | 3 月档续期 +3 月（窗口 15 天、最多 2 次、过期可续） |
+| POST | `/api/v1/links/{id}/permanent` | 转永久（VIP + 随机码） |
+| POST | `/api/v1/links/{id}/restore` | 恢复（重设目标与有效期，池位不变） |
 
 - 自定义短码与 PERMANENT 仅 VIP；自定义码 8–20 位且不含保留字。
 - 同用户 + 同 targetUrl 5 秒内重复提交返回首次结果（`deduplicated=true`，HTTP 200）。

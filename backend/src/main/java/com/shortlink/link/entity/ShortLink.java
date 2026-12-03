@@ -20,6 +20,8 @@ public class ShortLink {
     private String targetUrl;
     private String remark;
     private LocalDateTime expiresAt;
+    private String expiryType;
+    private String codeType;
     private String status;
     private Integer renewCount;
     private Long clickCount;

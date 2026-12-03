@@ -25,12 +25,17 @@ public record LinkVO(
         LocalDateTime createdAt,
         LocalDateTime updatedAt) {
 
-    public static LinkVO from(ShortLink link, String shortDomain) {
-        return from(link, shortDomain, link.getStatus());
-    }
-
-    public static LinkVO from(ShortLink link, String shortDomain, String status) {
+    public static LinkVO from(ShortLink link, String shortDomain, String status,
+                              LocalDateTime now, boolean ownerVip) {
         boolean permanent = link.getExpiresAt() == null;
+        boolean renewableTier = "3M".equals(link.getExpiryType());
+        int renewCount = link.getRenewCount() == null ? 0 : link.getRenewCount();
+        LocalDateTime renewWindowOpensAt = renewableTier && link.getExpiresAt() != null
+                ? link.getExpiresAt().minusDays(15) : null;
+        boolean canRenew = renewableTier
+                && link.getExpiresAt() != null
+                && !link.getExpiresAt().isAfter(now.plusDays(15))
+                && (ownerVip || renewCount < 2);
         return new LinkVO(
                 link.getId(),
                 link.getCode(),
@@ -41,10 +46,10 @@ public record LinkVO(
                 link.getExpiresAt(),
                 permanent,
                 link.getClickCount() == null ? 0 : link.getClickCount(),
-                link.getRenewCount() == null ? 0 : link.getRenewCount(),
+                renewCount,
                 2,
-                permanent ? null : link.getExpiresAt().minusDays(15),
-                false,
+                renewWindowOpensAt,
+                canRenew,
                 link.getCreatedAt(),
                 link.getUpdatedAt());
     }
