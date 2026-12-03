@@ -78,6 +78,10 @@ curl -s -H "Authorization: Bearer <accessToken>" http://localhost:8080/api/v1/us
 |---|---|---|
 | POST | `/api/v1/links` | 创建短链；`expiry` = 7D / 1M / 3M / PERMANENT；池满自动复用最早失效槽位 |
 | GET | `/api/v1/links/quota` | 池位用量：used / capacity / tier / restorableCount |
+| GET | `/api/v1/links` | 列表：`status`（ACTIVE / PAUSED / EXPIRED / DELETED）、`keyword`、分页 |
+| GET | `/api/v1/links/{id}` | 详情；过期 410 / 3006，删除 410 / 3007，越权 404 / 2004 |
+| PATCH | `/api/v1/links/{id}` | 改 targetUrl / remark / enabled；不接受 code / expiry |
+| DELETE | `/api/v1/links/{id}` | 逻辑删除，不释放池位 |
 
 - 自定义短码与 PERMANENT 仅 VIP；自定义码 8–20 位且不含保留字。
 - 同用户 + 同 targetUrl 5 秒内重复提交返回首次结果（`deduplicated=true`，HTTP 200）。
