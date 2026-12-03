@@ -50,7 +50,8 @@ spring:
     password: ${RABBITMQ_PASSWORD:guest}
     listener:
       simple:
-        acknowledge-mode: manual
+        acknowledge-mode: auto
+        default-requeue-rejected: false
 
   jackson:
     time-zone: Asia/Shanghai
