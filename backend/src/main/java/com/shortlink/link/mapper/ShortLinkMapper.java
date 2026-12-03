@@ -29,6 +29,12 @@ public interface ShortLinkMapper extends BaseMapper<ShortLink> {
     @Select("SELECT vip_expire_at FROM users WHERE id = #{userId}")
     LocalDateTime selectVipExpireAt(@Param("userId") long userId);
 
+    @Select("SELECT status FROM users WHERE id = #{userId}")
+    String selectUserStatus(@Param("userId") long userId);
+
+    @Select("SELECT * FROM short_links WHERE code = #{code}")
+    ShortLink selectByCode(@Param("code") String code);
+
     @Delete("DELETE FROM link_click_daily WHERE link_id = #{linkId}")
     int deleteDailyByLinkId(@Param("linkId") long linkId);
 }

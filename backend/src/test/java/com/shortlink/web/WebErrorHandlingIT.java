@@ -98,7 +98,7 @@ class WebErrorHandlingIT {
 
     @Test
     void unknownPathReturns404WithEnvelope() throws Exception {
-        mockMvc.perform(get("/not-exists"))
+        mockMvc.perform(get("/not-exists/path"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(2004));
     }
