@@ -1,0 +1,12 @@
+@import './tokens.css';
+.sl-card { background: var(--sl-surface); border: 1px solid var(--sl-border); border-radius: var(--sl-radius); box-shadow: var(--sl-shadow); padding: 20px; }
+.sl-input, .sl-select, .sl-textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--sl-border); border-radius: 8px; background: var(--sl-surface); color: var(--sl-text); }
+.sl-btn { padding: 10px 16px; border: none; border-radius: 8px; background: var(--sl-primary); color: white; cursor: pointer; }
+.sl-btn:hover { background: var(--sl-primary-dark); }
+.sl-btn.secondary { background: transparent; color: var(--sl-text); border: 1px solid var(--sl-border); }
+.sl-btn.danger { background: var(--sl-danger); }
+.sl-table { width: 100%; border-collapse: collapse; }
+.sl-table th, .sl-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--sl-border); }
+.sl-muted { color: var(--sl-muted); }
+.sl-error { color: var(--sl-danger); font-size: 13px; }
+.sl-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: rgba(37, 99, 235, .12); color: var(--sl-primary); }

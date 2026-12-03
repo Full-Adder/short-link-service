@@ -65,6 +65,10 @@ class PaymentIT {
         assertThat(plans.get(0).path("price").asText()).isEqualTo("19.90");
         assertThat(plans.get(1).path("price").asText()).isEqualTo("199.00");
 
+        JsonNode channels = json(get("/api/v1/payment/channels", null)).path("data");
+        assertThat(channels.size()).isEqualTo(1);
+        assertThat(channels.get(0).path("provider").asText()).isEqualTo("VIRTUAL");
+
         MvcResult created = createOrder("VIP_YEARLY", "VIRTUAL");
         assertThat(created.getResponse().getStatus()).isEqualTo(201);
         JsonNode order = json(created).path("data");
