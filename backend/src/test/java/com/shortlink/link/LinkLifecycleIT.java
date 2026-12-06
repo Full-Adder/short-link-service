@@ -106,7 +106,8 @@ class LinkLifecycleIT {
     void makePermanentRequiresVipAndRandomCode() throws Exception {
         register();
         long randomId = linkId(createLink("https://example.com/random", "3M"));
-        assertBiz(post("/api/v1/links/" + randomId + "/permanent", Map.of()), 403, 3011);
+        // C-M9：非 VIP 转永久应返回「不过期为 VIP 专属」3012，而非自定义码的 3011
+        assertBiz(post("/api/v1/links/" + randomId + "/permanent", Map.of()), 403, 3012);
 
         makeVip();
         MvcResult permanent = post("/api/v1/links/" + randomId + "/permanent", Map.of());
@@ -139,6 +140,42 @@ class LinkLifecycleIT {
 
         assertBiz(post("/api/v1/links/" + id + "/restore",
                 Map.of("targetUrl", "https://example.com/x", "expiry", "1M")), 409, 3008);
+    }
+
+    /**
+     * C-M4 回归：并发续期必须串行化。行锁内重新读取后，第二个请求看到的是第一个请求
+     * 已推进的 expires_at（+3 月，已不在 15 天窗口内）→ 必须被 3009 拒绝，
+     * 而不是用锁前读到的旧 expires_at 覆盖第一次的结果。旧实现会两次都返回 200 但只续 3 个月。
+     */
+    @Test
+    void concurrentRenewsAreSerializedAndSecondSeesUpdatedRow() throws Exception {
+        register();
+        String threeMonthCode = createLink("https://example.com/concurrent-renew", "3M");
+        long threeMonthId = linkId(threeMonthCode);
+        LocalDateTime inWindow = LocalDateTime.now().plusDays(10).truncatedTo(ChronoUnit.SECONDS);
+        jdbcTemplate.update("UPDATE short_links SET expires_at = ? WHERE id = ?", inWindow, threeMonthId);
+
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        java.util.List<Integer> statuses = new java.util.ArrayList<>();
+        try {
+            java.util.List<java.util.concurrent.Future<MvcResult>> futures = new java.util.ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                futures.add(pool.submit(() -> post("/api/v1/links/" + threeMonthId + "/renew", Map.of())));
+            }
+            for (java.util.concurrent.Future<MvcResult> future : futures) {
+                statuses.add(future.get().getResponse().getStatus());
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(statuses.stream().filter(s -> s == 200).count()).isEqualTo(1);
+        assertThat(statuses.stream().filter(s -> s == 422).count()).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT renew_count FROM short_links WHERE id = ?", Integer.class, threeMonthId)).isEqualTo(1);
+        LocalDateTime expiresAt = jdbcTemplate.queryForObject(
+                "SELECT expires_at FROM short_links WHERE id = ?", LocalDateTime.class, threeMonthId);
+        assertThat(expiresAt).isEqualTo(inWindow.plusMonths(3).truncatedTo(ChronoUnit.SECONDS));
     }
 
     @Test

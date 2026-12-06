@@ -46,6 +46,17 @@ class SchemaIT {
         assertThat(columns).isEqualTo(80);
     }
 
+    /** C-M19：V2 新增的「用户 + 状态」复合索引必须存在。 */
+    @Test
+    void ordersHaveUserStatusIndex() {
+        Integer indexed = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM information_schema.statistics "
+                        + "WHERE table_schema = DATABASE() AND table_name = 'orders' "
+                        + "AND index_name = 'idx_orders_user_status_created' AND column_name IN ('user_id','status')",
+                Integer.class);
+        assertThat(indexed).isEqualTo(2);
+    }
+
     @Test
     void shortLinkCodeColumnIsCaseSensitive() {
         String collation = jdbcTemplate.queryForObject(

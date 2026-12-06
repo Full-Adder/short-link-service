@@ -19,12 +19,13 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 /**
- * T12 验收 11：渠道不可用 / 超时 → 5001，订单仍为 PENDING。
+ * T12 验收 11：渠道不可用 → 5001。C-M2：该订单必须被置 CLOSED，否则之后的下单会被幂等逻辑命中反复失败。
  */
 @SpringBootTest(properties = {
         "payment.channels.alipay.enabled=true",
         "payment.channels.alipay.secret=test-secret",
-        "payment.channels.alipay.gateway-url=https://unavailable.example.com/alipay"
+        "payment.channels.alipay.gateway-url=https://sandbox.example.com/alipay",
+        "payment.channels.alipay.available=false"
 })
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -73,8 +74,33 @@ class PaymentUnavailableIT {
         assertThat(result.getResponse().getStatus()).isEqualTo(503);
         assertThat(json(result).path("code").asInt()).isEqualTo(5001);
         assertThat(jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM orders WHERE user_id = ? AND status = 'PENDING'",
+                "SELECT COUNT(*) FROM orders WHERE user_id = ? AND status = 'CLOSED' AND closed_at IS NOT NULL",
                 Integer.class, userId)).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM orders WHERE user_id = ? AND status = 'PENDING'",
+                Integer.class, userId)).isZero();
+    }
+
+    /** 回归：渠道恢复后，用户再次下单不能复用那张「渠道不可用时创建」的订单。 */
+    @Test
+    void nextOrderAfterChannelFailureCreatesNewOrder() throws Exception {
+        mockMvc.perform(post("/api/v1/orders")
+                .header("Authorization", "Bearer " + access)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("planCode", "VIP_MONTHLY", "provider", "ALIPAY"))))
+                .andReturn();
+        jdbcTemplate.update("UPDATE orders SET status = 'CLOSED', closed_at = NOW() WHERE user_id = ?", userId);
+
+        // 用 VIRTUAL 渠道作为「已恢复」的渠道再下一次单，必须创建新订单而不是复用旧的
+        MvcResult second = mockMvc.perform(post("/api/v1/orders")
+                        .header("Authorization", "Bearer " + access)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("planCode", "VIP_MONTHLY", "provider", "VIRTUAL"))))
+                .andReturn();
+        assertThat(second.getResponse().getStatus()).isEqualTo(201);
+        String status = jdbcTemplate.queryForObject(
+                "SELECT status FROM orders WHERE user_id = ? AND provider = 'VIRTUAL'", String.class, userId);
+        assertThat(status).isEqualTo("PENDING");
     }
 
     private JsonNode json(MvcResult result) throws Exception {

@@ -32,6 +32,20 @@ class JwtServiceTest {
         assertThat(jwtService.accessTokenSeconds()).isEqualTo(7200);
     }
 
+    /** C-M10：密钥过短 / 为空 / 等于仓库公开占位值必须在构造时 fail-fast。 */
+    @Test
+    void weakOrPlaceholderSecretFailsFast() {
+        assertThatThrownBy(() -> new JwtService(properties("short", Duration.ofHours(2)), fixedClock(NOW)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("32 字节");
+        assertThatThrownBy(() -> new JwtService(properties("", Duration.ofHours(2)), fixedClock(NOW)))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new JwtService(
+                properties("dev-only-jwt-secret-change-me-0123456789abcdef", Duration.ofHours(2)), fixedClock(NOW)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("占位值");
+    }
+
     @Test
     void expiredAccessTokenIsRejected() {
         JwtService issuer = new JwtService(properties(Duration.ofHours(2)), fixedClock(NOW));
@@ -52,7 +66,11 @@ class JwtServiceTest {
     }
 
     private static JwtProperties properties(Duration accessTtl) {
-        return new JwtProperties(SECRET, accessTtl, Duration.ofDays(7));
+        return properties(SECRET, accessTtl);
+    }
+
+    private static JwtProperties properties(String secret, Duration accessTtl) {
+        return new JwtProperties(secret, accessTtl, Duration.ofDays(7));
     }
 
     private static Clock fixedClock(Instant instant) {

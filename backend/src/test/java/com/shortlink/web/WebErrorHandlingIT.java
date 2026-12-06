@@ -96,11 +96,22 @@ class WebErrorHandlingIT {
         assertThat(body).doesNotContain("secret").doesNotContain("internal/path").doesNotContain("Exception");
     }
 
+    /**
+     * C-M11 收紧后：
+     * - 单段路径一律视为短码走跳转路由，不存在即 404 空体（Q-07 B）
+     * - 已放行的静态资源路径不存在 → NoResourceFoundException → 404 JSON 包装体（不暴露服务端结构）
+     * - 多段且无对应 handler 的路径不再默认放行，而是 401（JSON 包装体，由 entryPoint 写出）
+     */
     @Test
     void unknownPathReturns404WithEnvelope() throws Exception {
-        mockMvc.perform(get("/not-exists/path"))
+        mockMvc.perform(get("/not-exists"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/static/no-such-file.js"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(2004));
+        mockMvc.perform(get("/not-exists/path"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value(2001));
     }
 
     @Test

@@ -149,6 +149,36 @@ class PaymentIT {
         assertBiz(other, 404, 3014);
     }
 
+    /** C-H2 / Q11-B：amount 缺失必须按金额不符拒绝，任何渠道都不得跳过金额校验。 */
+    @Test
+    void callbackWithoutAmountIsRejected() throws Exception {
+        String orderNo = json(createOrder("VIP_MONTHLY", "VIRTUAL")).path("data").path("orderNo").asText();
+        MvcResult result = callback("virtual", Map.of(
+                "orderNo", orderNo, "result", "SUCCESS", "notificationId", "n-no-amount"));
+        assertThat(result.getResponse().getStatus()).isEqualTo(400);
+        assertThat(json(result).path("code").asInt()).isEqualTo(3017);
+        assertThat(orderStatus(orderNo)).isEqualTo("PENDING");
+        assertThat(callbackResult(orderNo)).isEqualTo("REJECTED");
+        assertThat(vipExpire()).isNull();
+    }
+
+    /** C-M3：订单超时关闭后才到的成功回调不能静默当作重复，必须留下 REJECTED 记录供对账。 */
+    @Test
+    void lateSuccessCallbackAfterTimeoutIsRejectedWithTrace() throws Exception {
+        String orderNo = json(createOrder("VIP_MONTHLY", "VIRTUAL")).path("data").path("orderNo").asText();
+        jdbcTemplate.update("UPDATE orders SET status = 'TIMEOUT', closed_at = NOW() WHERE order_no = ?", orderNo);
+
+        MvcResult late = callback("virtual", Map.of(
+                "orderNo", orderNo, "result", "SUCCESS", "notificationId", "n-late", "amount", "19.90"));
+        assertThat(late.getResponse().getStatus()).isEqualTo(200);
+        assertThat(orderStatus(orderNo)).isEqualTo("TIMEOUT");
+        assertThat(vipExpire()).isNull();
+        String reason = jdbcTemplate.queryForObject(
+                "SELECT fail_reason FROM payment_callbacks WHERE order_no = ? AND processing_result = 'REJECTED'",
+                String.class, orderNo);
+        assertThat(reason).contains("需人工核对");
+    }
+
     @Test
     void disabledProviderCallbackReturns404() throws Exception {
         MvcResult result = callback("alipay", Map.of(

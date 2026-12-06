@@ -8,6 +8,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -154,6 +156,58 @@ class AdminIT {
         assertThat(jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM admin_audit_logs WHERE action_type = 'ADJUST_VIP'", Integer.class))
                 .isEqualTo(1);
+    }
+
+    /**
+     * 回归（管理端调整 VIP 报「参数错误」）：管理端日期选择器提交带偏移的 ISO 8601 字符串。
+     * dayjs 的 Z 输出 +08:00、ZZ 输出 +0800，两种都必须能反序列化；
+     * 反序列化失败会抛 HttpMessageNotReadableException，前端只看到 4001「请求参数格式不正确」。
+     */
+    @Test
+    void adjustVipAcceptsOffsetWithColon() throws Exception {
+        assertAdjustVipAccepts("yyyy-MM-dd'T'HH:mm:ssXXX");
+    }
+
+    @Test
+    void adjustVipAcceptsCompactOffsetWithoutColon() throws Exception {
+        assertAdjustVipAccepts("yyyy-MM-dd'T'HH:mm:ssxx");
+    }
+
+    /**
+     * 校验三种前端可能提交的形状都落到同一个服务器本地时间。
+     * 无偏移的形状由 {@link #adjustVipOnlyExtendsAndIsAudited()} 覆盖。
+     */
+    private void assertAdjustVipAccepts(String pattern) throws Exception {
+        ZoneId zone = ZoneId.of("Asia/Shanghai");
+        LocalDateTime target = LocalDateTime.now(zone).plusDays(30).withNano(0);
+        String payload = target.atZone(zone).format(DateTimeFormatter.ofPattern(pattern));
+        MvcResult result = mockMvc.perform(post("/api/v1/admin/users/" + userId + "/vip")
+                        .header("Authorization", "Bearer " + adminAccess)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("expireAt", payload, "reason", "补偿"))))
+                .andReturn();
+        assertThat(result.getResponse().getStatus())
+                .as("expireAt 提交格式 %s（实付 %s）必须被接受", pattern, payload)
+                .isEqualTo(200);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT DATE_FORMAT(vip_expire_at, '%Y-%m-%d %H:%i:%s') FROM users WHERE id = ?",
+                String.class, userId))
+                .isEqualTo(target.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+    }
+
+    /** C-M10'：原因超长必须在参数校验层拒绝（4001），而不是落到审计 insert 时变成 500。 */
+    @Test
+    void overlongReasonIsRejectedByValidation() throws Exception {
+        String future = LocalDateTime.now().plusDays(30).withNano(0).toString();
+        String tooLong = "r".repeat(256);
+        MvcResult result = mockMvc.perform(post("/api/v1/admin/users/" + userId + "/vip")
+                        .header("Authorization", "Bearer " + adminAccess)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("expireAt", future, "reason", tooLong))))
+                .andReturn();
+        assertBiz(result, 400, 4001);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM admin_audit_logs WHERE target_user_id = ?", Integer.class, userId)).isZero();
     }
 
     @Test

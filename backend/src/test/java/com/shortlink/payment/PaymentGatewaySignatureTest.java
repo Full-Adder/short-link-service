@@ -38,6 +38,38 @@ class PaymentGatewaySignatureTest {
         assertThat(tampered.signatureValid()).isFalse();
     }
 
+    /** C-M1：签名比较必须是字节级、恒定时间；大小写不同视为不同签名（HMAC 是 hex 小写）。 */
+    @Test
+    void constantTimeSignatureComparison() {
+        assertThat(com.shortlink.payment.gateway.AbstractSignedGateway.constantTimeEquals("abcdef", "abcdef")).isTrue();
+        assertThat(com.shortlink.payment.gateway.AbstractSignedGateway.constantTimeEquals("abcdef", "ABCDEF")).isFalse();
+        assertThat(com.shortlink.payment.gateway.AbstractSignedGateway.constantTimeEquals("abcdef", "abcde")).isFalse();
+        assertThat(com.shortlink.payment.gateway.AbstractSignedGateway.constantTimeEquals("abcdef", null)).isFalse();
+        assertThat(com.shortlink.payment.gateway.AbstractSignedGateway.constantTimeEquals(null, null)).isFalse();
+    }
+
+    /** C-M5：渠道可用性由显式开关决定，不再依赖 URL 含 "unavailable" 的魔法判断。 */
+    @Test
+    void channelAvailabilityIsExplicitFlagNotUrlSubstring() {
+        PaymentProperties properties = new PaymentProperties();
+        PaymentProperties.Channel channel = new PaymentProperties.Channel();
+        channel.setEnabled(true);
+        channel.setSecret("test-secret");
+        channel.setGatewayUrl("https://unavailable.example.com/pay");
+        properties.getChannels().put("alipay", channel);
+        AlipayPaymentGateway gateway = new AlipayPaymentGateway(properties, objectMapper);
+        com.shortlink.payment.entity.Order order = new com.shortlink.payment.entity.Order();
+        order.setOrderNo("SL1");
+        order.setAmount(new java.math.BigDecimal("19.90"));
+
+        // URL 含 "unavailable" 但开关为 true → 视为可用
+        assertThat(gateway.createPayParams(order)).containsKey("payUrl");
+
+        channel.setAvailable(false);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> gateway.createPayParams(order))
+                .isInstanceOf(com.shortlink.payment.gateway.PaymentChannelUnavailableException.class);
+    }
+
     @Test
     void virtualGatewayOnlyAcceptsCallbackWhenDevFlagEnabled() {
         PaymentProperties properties = new PaymentProperties();

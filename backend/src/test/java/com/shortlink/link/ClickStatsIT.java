@@ -153,6 +153,29 @@ class ClickStatsIT {
         assertThat(clickCount(linkId)).isZero();
     }
 
+    /**
+     * C-H6 回归：同一批次中混入毒消息，正常消息必须照常计数，而不是随整批陪葬。
+     */
+    @Test
+    void poisonEventDoesNotTakeDownBatch() throws Exception {
+        long linkId = createLink("https://example.com/batch-poison");
+        rabbitAdmin.purgeQueue(mqNames.clickDeadLetterQueue(), false);
+        for (int i = 0; i < 20; i++) {
+            send(new ClickEvent("t10-ok-" + UUID.randomUUID(), codeOf(linkId), System.currentTimeMillis()));
+        }
+        send(new ClickEvent("t10-poison-" + UUID.randomUUID(), codeOf(linkId), Long.MAX_VALUE));
+        for (int i = 0; i < 20; i++) {
+            send(new ClickEvent("t10-ok-" + UUID.randomUUID(), codeOf(linkId), System.currentTimeMillis()));
+        }
+
+        awaitClickCount(linkId, 40);
+        Thread.sleep(1500);
+        assertThat(clickCount(linkId)).isEqualTo(40);
+        Object dead = rabbitTemplate.receiveAndConvert(mqNames.clickDeadLetterQueue(), 10_000);
+        assertThat(dead).isInstanceOf(ClickEvent.class);
+        assertThat(((ClickEvent) dead).eventId()).startsWith("t10-poison-");
+    }
+
     private void awaitListenerState(boolean running) throws InterruptedException {
         long deadline = System.currentTimeMillis() + 5_000;
         while (System.currentTimeMillis() < deadline) {

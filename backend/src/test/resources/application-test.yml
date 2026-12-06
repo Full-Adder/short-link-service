@@ -25,7 +25,8 @@ app:
   mq:
     prefix: test.
   jwt:
-    secret: test-only-jwt-secret-change-me-0123456789abcdef
+    # 测试专用随机密钥（非仓库占位值；C-M10 启动校验会拒绝已知占位串）
+    secret: ${APP_JWT_SECRET:t3st-6cs67ht4osekpovh5gnul93dcdih1hl9lqqh0k8rq40l}
     access-token-ttl: PT2H
     refresh-token-ttl: P7D
 sl:

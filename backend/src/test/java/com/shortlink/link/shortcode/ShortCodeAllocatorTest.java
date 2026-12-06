@@ -22,7 +22,8 @@ import org.springframework.dao.DuplicateKeyException;
 class ShortCodeAllocatorTest {
 
     private final ShortCodeGenerator generator = mock(ShortCodeGenerator.class);
-    private final ShortCodeAllocator allocator = new ShortCodeAllocator(generator);
+    private final CustomCodeValidator validator = mock(CustomCodeValidator.class);
+    private final ShortCodeAllocator allocator = new ShortCodeAllocator(generator, validator);
     private final Logger allocatorLogger = (Logger) LoggerFactory.getLogger(ShortCodeAllocator.class);
     private final ListAppender<ILoggingEvent> appender = new ListAppender<>();
 
@@ -50,6 +51,19 @@ class ShortCodeAllocatorTest {
 
         assertThat(result).isEqualTo("code0002");
         verify(generator, times(2)).generate();
+    }
+
+    /** C-M15' 回归：随机码命中保留字时必须重新生成，不得落到路由前缀上。 */
+    @Test
+    void skipsReservedRandomCodes() {
+        when(generator.generate()).thenReturn("actuator1", "finecode");
+        org.mockito.Mockito.when(validator.isReserved("actuator1")).thenReturn(true);
+        org.mockito.Mockito.when(validator.isReserved("finecode")).thenReturn(false);
+
+        String result = allocator.allocate(code -> code);
+
+        assertThat(result).isEqualTo("finecode");
+        verify(generator, org.mockito.Mockito.times(2)).generate();
     }
 
     @Test
