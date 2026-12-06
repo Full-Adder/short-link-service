@@ -34,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class LinkLifecycleService {
 
     private static final Set<String> ALLOWED_EXPIRIES = Set.of("7D", "1M", "3M", "PERMANENT");
+    private static final int MAX_RENEW_COUNT = 2;
 
     private final ShortLinkMapper shortLinkMapper;
     private final LinkStatusResolver statusResolver;
@@ -70,7 +71,8 @@ public class LinkLifecycleService {
 
     @Transactional
     public LinkVO renew(long userId, long linkId) {
-        ShortLink link = findOwned(userId, linkId);
+        // 行锁内读取，避免并发续期用旧的 expires_at 覆盖对方结果（C-M4）
+        ShortLink link = findOwnedForUpdate(userId, linkId);
         boolean vip = poolService.isVip(userId);
         String status = statusResolver.resolve(link, vip);
         if ("DELETED".equals(status)) {
@@ -84,15 +86,20 @@ public class LinkLifecycleService {
             throw new BizException(ErrorCode.RENEW_WINDOW_CLOSED);
         }
         int renewCount = link.getRenewCount() == null ? 0 : link.getRenewCount();
-        if (renewCount >= 2) {
+        if (renewCount >= MAX_RENEW_COUNT) {
             throw new BizException(ErrorCode.RENEW_LIMIT_REACHED);
         }
         LocalDateTime base = link.getExpiresAt().isBefore(now) ? now : link.getExpiresAt();
         LocalDateTime newExpiresAt = base.plusMonths(3);
-        shortLinkMapper.update(null, new LambdaUpdateWrapper<ShortLink>()
+        // C-M4：条件更新避免并发续期「各 +1 但只算一次」；以数据库当前值作为计数基准
+        int updatedRows = shortLinkMapper.update(null, new LambdaUpdateWrapper<ShortLink>()
                 .eq(ShortLink::getId, linkId)
+                .lt(ShortLink::getRenewCount, MAX_RENEW_COUNT)
                 .set(ShortLink::getExpiresAt, newExpiresAt)
-                .set(ShortLink::getRenewCount, renewCount + 1));
+                .setSql("renew_count = renew_count + 1"));
+        if (updatedRows == 0) {
+            throw new BizException(ErrorCode.RENEW_LIMIT_REACHED);
+        }
         linkCacheService.invalidate(userId, link.getCode());
         ShortLink updated = shortLinkMapper.selectById(linkId);
         return LinkVO.from(updated, shortDomain, statusResolver.resolve(updated, vip), now, vip);
@@ -103,7 +110,7 @@ public class LinkLifecycleService {
         ShortLink link = findOwned(userId, linkId);
         boolean vip = poolService.isVip(userId);
         if (!vip) {
-            throw new BizException(ErrorCode.CUSTOM_CODE_VIP_ONLY);
+            throw new BizException(ErrorCode.PERMANENT_VIP_ONLY);
         }
         if (!"RANDOM".equals(link.getCodeType())) {
             throw new BizException(ErrorCode.PERMANENT_RANDOM_ONLY);
@@ -149,6 +156,14 @@ public class LinkLifecycleService {
         ShortLink updated = shortLinkMapper.selectById(linkId);
         return LinkVO.from(updated, shortDomain, statusResolver.resolve(updated, vip),
                 LocalDateTime.now(clock), vip);
+    }
+
+    private ShortLink findOwnedForUpdate(long userId, long linkId) {
+        ShortLink link = shortLinkMapper.selectByIdForUpdate(linkId);
+        if (link == null || !link.getUserId().equals(userId)) {
+            throw new BizException(ErrorCode.RESOURCE_NOT_FOUND);
+        }
+        return link;
     }
 
     private ShortLink findOwned(long userId, long linkId) {

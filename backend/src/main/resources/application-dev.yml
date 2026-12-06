@@ -1,9 +1,9 @@
 logging:
   level:
     com.shortlink: DEBUG
-app:
-  jwt:
-    secret: dev-only-jwt-secret-change-me-0123456789abcdef
+# 说明：JWT 密钥不再在 dev profile 里内置占位值。
+# JwtService 启动时会拒绝仓库内公开的占位密钥，因此本地开发必须注入 APP_JWT_SECRET
+# （见 README：export APP_JWT_SECRET="$(openssl rand -base64 48)"）。
 payment:
   channels:
     virtual:

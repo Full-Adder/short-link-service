@@ -21,10 +21,16 @@ public class ShortCodeAllocator {
     static final int MAX_ATTEMPTS = 5;
 
     private final ShortCodeGenerator generator;
+    private final CustomCodeValidator customCodeValidator;
 
+    /**
+     * 调用方负责在事务内传入真正的 INSERT 动作（T06）。
+     * 约束（C-M15'）：saveAction 不能是被 @Transactional 代理的方法——否则 DuplicateKeyException
+     * 会穿过代理边界把外层事务标记为 rollback-only。
+     */
     public <T> T allocate(Function<String, T> saveAction) {
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-            String code = generator.generate();
+            String code = nextNonReservedCode();
             try {
                 return saveAction.apply(code);
             } catch (DuplicateKeyException ex) {
@@ -32,6 +38,17 @@ public class ShortCodeAllocator {
             }
         }
         log.error("随机短码连续冲突 {} 次，放弃本次创建（随机码空间异常或生成器故障）", MAX_ATTEMPTS);
+        throw new BizException(ErrorCode.SYSTEM_ERROR);
+    }
+
+    /** 随机码同样不得落在保留字上：长度配置 ≥ 8 时可能与真实单段路由冲突。 */
+    private String nextNonReservedCode() {
+        for (int i = 0; i < MAX_ATTEMPTS; i++) {
+            String code = generator.generate();
+            if (!customCodeValidator.isReserved(code)) {
+                return code;
+            }
+        }
         throw new BizException(ErrorCode.SYSTEM_ERROR);
     }
 }

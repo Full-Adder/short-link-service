@@ -73,7 +73,12 @@ public class OrderService {
         try {
             return new CreateOrderOutcome(order, gateway.createPayParams(order), false);
         } catch (PaymentChannelUnavailableException ex) {
-            // 渠道不可用：订单保留 PENDING，返回 5001（T12 验收 11）
+            // C-M2：渠道不可用时把订单置 CLOSED，否则之后的下单会被幂等逻辑命中、反复失败（用户 30 分钟无法下单）
+            orderMapper.update(null, new LambdaUpdateWrapper<Order>()
+                    .eq(Order::getId, order.getId())
+                    .eq(Order::getStatus, "PENDING")
+                    .set(Order::getStatus, "CLOSED")
+                    .set(Order::getClosedAt, now));
             throw new BizException(ErrorCode.PAYMENT_CHANNEL_UNAVAILABLE);
         }
     }
@@ -117,12 +122,13 @@ public class OrderService {
     }
 
     private void closeExpired(long userId) {
+        LocalDateTime now = LocalDateTime.now(clock);
         orderMapper.update(null, new LambdaUpdateWrapper<Order>()
                 .eq(Order::getUserId, userId)
                 .eq(Order::getStatus, "PENDING")
-                .lt(Order::getPayExpireAt, LocalDateTime.now(clock))
+                .lt(Order::getPayExpireAt, now)
                 .set(Order::getStatus, "TIMEOUT")
-                .set(Order::getClosedAt, LocalDateTime.now(clock)));
+                .set(Order::getClosedAt, now));
     }
 
     private void insertWithRetry(Order order) {

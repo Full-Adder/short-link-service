@@ -6,6 +6,7 @@ import com.shortlink.common.error.ErrorCode;
 import com.shortlink.common.error.GlobalExceptionHandler.FieldErrorItem;
 import com.shortlink.common.error.GlobalExceptionHandler.ValidationErrorData;
 import java.util.List;
+import com.shortlink.common.web.AfterCommitExecutor;
 import com.shortlink.infra.cache.RedisKeys;
 import com.shortlink.link.dto.CreateLinkRequest;
 import com.shortlink.link.dto.CreateLinkResponse;
@@ -36,6 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 创建短链主流程（API #9）与池位查询（API #10）。
  * 规则：用户行锁内判定池位；池满复用最早失效槽位；自定义码 / 永久仅 VIP；
  * 5 秒轻量去重；创建 / 复用后清跳转缓存并维护用户名下短码集合（D-09）。
+ * Redis 写入一律推迟到事务提交后（C-H4 / C-M16'），避免在 users 行锁内做远程往返。
  */
 @Slf4j
 @Service
@@ -54,6 +56,8 @@ public class LinkService {
     private final StringRedisTemplate redisTemplate;
     private final TargetUrlValidator targetUrlValidator;
     private final Clock clock;
+    private final AfterCommitExecutor afterCommitExecutor;
+    private final LinkCacheService linkCacheService;
 
     @Value("${app.short-domain:http://localhost:8080}")
     private String shortDomain;
@@ -179,26 +183,24 @@ public class LinkService {
                 .set(ShortLink::getDeletedAt, null));
 
         int deletedRows = shortLinkMapper.deleteDailyByLinkId(candidate.getId());
-        redisTemplate.opsForValue().set(
-                RedisKeys.clickReset(candidate.getId()), Long.toString(clock.millis()), CLICK_RESET_TTL);
+        LocalDateTime resetAt = LocalDateTime.now(clock);
+        afterCommitExecutor.run(() -> redisTemplate.opsForValue().set(
+                RedisKeys.clickReset(candidate.getId()), Long.toString(resetAt.atZone(clock.getZone()).toInstant().toEpochMilli()), CLICK_RESET_TTL));
         log.info("池位复用: userId={}, code={}, 清除日聚合行={}", candidate.getUserId(), candidate.getCode(), deletedRows);
         return candidate;
     }
 
     private void afterWrite(long userId, ShortLink link) {
-        invalidateCache(userId, link.getCode());
-        redisTemplate.opsForValue().set(
-                RedisKeys.dedupe(userId, sha256(link.getTargetUrl())),
-                Long.toString(link.getId()), DEDUPE_TTL);
-    }
-
-    private void invalidateCache(long userId, String code) {
-        try {
-            redisTemplate.delete(RedisKeys.link(code));
-            redisTemplate.opsForSet().add(RedisKeys.userLinks(userId), code);
-        } catch (Exception ex) {
-            log.warn("写入缓存失效信息失败（依赖 TTL 收敛）: {}", ex.getMessage());
-        }
+        linkCacheService.invalidate(userId, link.getCode());
+        afterCommitExecutor.run(() -> {
+            try {
+                redisTemplate.opsForValue().set(
+                        RedisKeys.dedupe(userId, sha256(link.getTargetUrl())),
+                        Long.toString(link.getId()), DEDUPE_TTL);
+            } catch (Exception ex) {
+                log.warn("写入去重缓存失败（忽略）: {}", ex.getMessage());
+            }
+        });
     }
 
     private CreateLinkResponse tryDedupe(long userId, String targetUrl) {

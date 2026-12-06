@@ -31,7 +31,7 @@ public abstract class AbstractSignedGateway implements PaymentGateway {
     public Map<String, Object> createPayParams(Order order) {
         PaymentProperties.Channel channel = properties.channel(channelKey());
         String gatewayUrl = channel == null ? "" : channel.getGatewayUrl();
-        if (gatewayUrl == null || gatewayUrl.isBlank() || gatewayUrl.contains("unavailable")) {
+        if (channel == null || !channel.isAvailable() || gatewayUrl == null || gatewayUrl.isBlank()) {
             throw new PaymentChannelUnavailableException(channelKey() + " gateway unavailable");
         }
         return Map.of("mode", "qrcode",
@@ -52,10 +52,20 @@ public abstract class AbstractSignedGateway implements PaymentGateway {
             String expected = PaymentSignature.sign(secret,
                     PaymentSignature.canonical(orderNo, amount, notificationId, result));
             BigDecimal amountValue = amount.isBlank() ? null : new BigDecimal(amount);
-            return new CallbackPayload(expected.equalsIgnoreCase(signature), orderNo, amountValue,
+            return new CallbackPayload(constantTimeEquals(expected, signature), orderNo, amountValue,
                     notificationId, "SUCCESS".equalsIgnoreCase(result));
         } catch (Exception ex) {
             return new CallbackPayload(false, null, null, null, false);
         }
+    }
+
+    /** C-M1：签名比较必须是恒定时间，避免计时攻击逐字节推断 HMAC。 */
+    public static boolean constantTimeEquals(String expected, String actual) {
+        if (expected == null || actual == null) {
+            return false;
+        }
+        return java.security.MessageDigest.isEqual(
+                expected.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                actual.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 }

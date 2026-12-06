@@ -1,6 +1,7 @@
 package com.shortlink.link.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.shortlink.common.web.AfterCommitExecutor;
 import com.shortlink.infra.cache.RedisKeys;
 import com.shortlink.link.dto.LinkCacheSnapshot;
 import java.time.Duration;
@@ -25,6 +26,7 @@ public class RedirectCacheService {
 
     private final StringRedisTemplate redisTemplate;
     private final ObjectMapper objectMapper;
+    private final AfterCommitExecutor afterCommitExecutor;
 
     public CacheResult lookup(String code) {
         try {
@@ -60,6 +62,10 @@ public class RedirectCacheService {
     }
 
     public void invalidate(String code) {
+        afterCommitExecutor.run(() -> deleteOnce(code));
+    }
+
+    private void deleteOnce(String code) {
         try {
             redisTemplate.delete(RedisKeys.link(code));
         } catch (Exception ex) {
@@ -67,8 +73,18 @@ public class RedirectCacheService {
         }
     }
 
-    /** 封禁 / 会员变更时按用户批量失效（D-09），供 T13 调用。 */
+    /**
+     * 封禁 / 会员变更时按用户批量失效（D-09）。C-H4：推迟到事务提交后，并延迟双删。
+     * 封禁是安全敏感操作，缓存只能来自提交后的数据。
+     */
     public void invalidateByUser(long userId) {
+        afterCommitExecutor.run(() -> {
+            invalidateByUserOnce(userId);
+            afterCommitExecutor.runDelayed(() -> invalidateByUserOnce(userId), 500);
+        });
+    }
+
+    private void invalidateByUserOnce(long userId) {
         try {
             Set<String> codes = redisTemplate.opsForSet().members(RedisKeys.userLinks(userId));
             if (codes == null || codes.isEmpty()) {

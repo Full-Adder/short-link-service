@@ -1,5 +1,6 @@
 package com.shortlink.link.controller;
 
+import com.shortlink.infra.web.ClientIpResolver;
 import com.shortlink.link.service.RedirectService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class RedirectController {
 
     private final RedirectService redirectService;
+    private final ClientIpResolver clientIpResolver;
 
     @Value("${app.frontend-base-url:http://localhost:5173}")
     private String frontendBaseUrl;
@@ -31,7 +33,7 @@ public class RedirectController {
     public ResponseEntity<Object> redirect(@PathVariable String code,
                                            @RequestHeader(value = "Accept", required = false) String accept,
                                            HttpServletRequest request) {
-        RedirectService.RedirectResult result = redirectService.redirect(code, request.getRemoteAddr());
+        RedirectService.RedirectResult result = redirectService.redirect(code, clientIpResolver.resolve(request));
         if (result.status() == 302) {
             return ResponseEntity.status(302)
                     .header(HttpHeaders.LOCATION, result.location())

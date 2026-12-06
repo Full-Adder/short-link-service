@@ -43,7 +43,8 @@ public class PaymentCallbackService {
             throw new BizException(ErrorCode.RESOURCE_NOT_FOUND);
         }
         CallbackPayload payload = gateway.parseCallback(rawBody);
-        String externalId = payload.notificationId() == null ? "unknown-" + clock.millis() : payload.notificationId();
+        String externalId = payload.notificationId() == null
+                ? "unknown-" + (clock.millis() / 60_000) : payload.notificationId();
         if (!payload.signatureValid()) {
             record(payload.orderNo(), provider, externalId, false, payload.amount(), "REJECTED", "验签失败", rawBody);
             throw new BizException(ErrorCode.CALLBACK_SIGNATURE_INVALID);
@@ -61,21 +62,31 @@ public class PaymentCallbackService {
             record(order.getOrderNo(), provider, externalId, true, payload.amount(), "REJECTED", "渠道不一致", rawBody);
             throw new BizException(ErrorCode.CALLBACK_SIGNATURE_INVALID);
         }
-        if (payload.amount() != null && payload.amount().compareTo(order.getAmount()) != 0) {
-            record(order.getOrderNo(), provider, externalId, true, payload.amount(), "REJECTED", "金额不一致", rawBody);
+        // C-H2：金额是 BR-44 的强制校验项，缺失视为不一致，所有渠道一视同仁（Q-11 定 B）
+        if (payload.amount() == null || payload.amount().compareTo(order.getAmount()) != 0) {
+            record(order.getOrderNo(), provider, externalId, true, payload.amount(), "REJECTED",
+                    payload.amount() == null ? "金额缺失" : "金额不一致", rawBody);
             throw new BizException(ErrorCode.PAYMENT_AMOUNT_MISMATCH);
         }
         if (!payload.success()) {
             record(order.getOrderNo(), provider, externalId, true, payload.amount(), "REJECTED", "支付失败", rawBody);
             return;
         }
-        if (payload.notificationId() != null && paymentCallbackMapper.selectCount(new QueryWrapper<PaymentCallback>()
-                .eq("provider", provider).eq("external_id", payload.notificationId())) > 0) {
+        if (paymentCallbackMapper.selectCount(new QueryWrapper<PaymentCallback>()
+                .eq("provider", provider).eq("external_id", externalId)) > 0) {
             // 同一通知重投：唯一键拦截，不新增记录、不重复发放
             return;
         }
         if ("PAID".equals(order.getStatus())) {
             record(order.getOrderNo(), provider, externalId, true, payload.amount(), "DUPLICATE", "订单已支付", rawBody);
+            return;
+        }
+        if ("TIMEOUT".equals(order.getStatus()) || "CLOSED".equals(order.getStatus())) {
+            // C-M3：订单已关闭后渠道才通知成功——用户可能已付款，必须留下可对账的痕迹，不能静默当作重复
+            log.warn("订单已关闭后收到成功回调，需人工核对渠道扣款: orderNo={}, status={}, externalId={}",
+                    order.getOrderNo(), order.getStatus(), externalId);
+            record(order.getOrderNo(), provider, externalId, true, payload.amount(), "REJECTED",
+                    "订单已关闭(" + order.getStatus() + ")，需人工核对补发", rawBody);
             return;
         }
         int updated = orderMapper.update(null, new LambdaUpdateWrapper<Order>()

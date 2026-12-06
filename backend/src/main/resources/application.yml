@@ -1,6 +1,8 @@
 server:
   port: 8080
   shutdown: graceful
+  # C-H1：仅在可信代理（app.trusted-proxies）后面信任转发头；配合 ClientIpResolver 使用
+  forward-headers-strategy: native
   error:
     include-message: never
     include-stacktrace: never
@@ -98,6 +100,9 @@ app:
     refresh-token-ttl: P7D
   # 本地短链域名，B5 明确可配置
   short-domain: http://localhost:8080
+  # C-H1：可信反向代理网段（逗号分隔 CIDR）。为空时不信任任何转发头，等价于直连部署。
+  # 生产部署在 Nginx/SLB 后面时必须配置，否则全站共享同一个限流桶。
+  trusted-proxies: ${APP_TRUSTED_PROXIES:}
   cors:
     allowed-origins: http://localhost:5173,http://localhost:5174
 
@@ -138,11 +143,11 @@ payment:
     alipay:
       enabled: false
       gateway-url: https://openapi-sandbox.dl.alipaydev.com/gateway.do
-      secret: ${PAYMENT_ALIPAY_SECRET:dev-alipay-secret-0123456789abcdef}
+      secret: ${PAYMENT_ALIPAY_SECRET:}
     wechat:
       enabled: false
       gateway-url: https://api.mch.weixin.qq.com/sandboxnew
-      secret: ${PAYMENT_WECHAT_SECRET:dev-wechat-secret-0123456789abcdef}
+      secret: ${PAYMENT_WECHAT_SECRET:}
 
 # T05：短码（BR-03 / BR-05 / API §1.6）
 shortlink:

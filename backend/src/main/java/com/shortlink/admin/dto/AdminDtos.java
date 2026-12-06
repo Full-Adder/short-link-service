@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -30,10 +31,12 @@ public final class AdminDtos {
     public record AdminUserDetailVO(AdminUserVO user, long orderCount, List<AdminAuditVO> recentAudits) {
     }
 
-    public record AdminVipRequest(@NotNull LocalDateTime expireAt, @NotBlank String reason) {
+    /** C-M10'：到期时间上限 10 年（防止 9999 年等价永久 VIP）；原因长度与 admin_audit_logs.reason 列宽一致。 */
+    public record AdminVipRequest(@NotNull LocalDateTime expireAt,
+                                  @NotBlank @Size(max = 255) String reason) {
     }
 
-    public record AdminReasonRequest(@NotBlank String reason) {
+    public record AdminReasonRequest(@NotBlank @Size(max = 255) String reason) {
     }
 
     public record AdminOrderVO(String orderNo, String userEmail, String planCode, String planName,

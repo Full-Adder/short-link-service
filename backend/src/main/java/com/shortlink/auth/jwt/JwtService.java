@@ -24,10 +24,24 @@ public class JwtService {
     private final JwtProperties properties;
     private final Clock clock;
 
+    private static final int MIN_SECRET_BYTES = 32;
+    /** 仓库内公开出现过的占位值，生产一旦误用即等于任何人可伪造任意身份。 */
+    private static final java.util.List<String> FORBIDDEN_SECRETS = java.util.List.of(
+            "dev-only-jwt-secret-change-me-0123456789abcdef",
+            "test-only-jwt-secret-change-me-0123456789abcdef");
+
     public JwtService(JwtProperties properties, Clock clock) {
         this.properties = properties;
         this.clock = clock;
-        this.key = Keys.hmacShaKeyFor(properties.secret().getBytes(StandardCharsets.UTF_8));
+        String secret = properties.secret();
+        if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < MIN_SECRET_BYTES) {
+            // C-M10：不把密钥内容写进日志 / 异常信息
+            throw new IllegalStateException("app.jwt.secret 未配置或短于 32 字节，请通过 APP_JWT_SECRET 注入");
+        }
+        if (FORBIDDEN_SECRETS.contains(secret)) {
+            throw new IllegalStateException("app.jwt.secret 不得使用仓库内公开的开发 / 测试占位值");
+        }
+        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
     public String issueAccessToken(long userId, long sessionId, int tokenVersion, String role) {

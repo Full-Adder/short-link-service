@@ -29,5 +29,7 @@ public class PaymentProperties {
         private String gatewayUrl;
         private String secret;
         private boolean allowInsecureCallback;
+        /** C-M5：显式的渠道可用开关（取代 URL 含 "unavailable" 的魔法判断），用于演练渠道故障。 */
+        private boolean available = true;
     }
 }

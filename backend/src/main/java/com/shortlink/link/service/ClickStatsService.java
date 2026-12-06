@@ -39,7 +39,9 @@ public class ClickStatsService {
                 return;
             }
         } catch (Exception ex) {
-            log.warn("点击去重缓存不可用，继续处理: eventId={}, error={}", event.eventId(), ex.getMessage());
+            // C-H6：去重不可用时若继续处理，容器重试会造成重复计数；让本条进入重试 / 死信
+            log.warn("点击去重缓存不可用，交由容器重试: eventId={}, error={}", event.eventId(), ex.getMessage());
+            throw new IllegalStateException("click dedupe unavailable", ex);
         }
 
         ShortLink link = shortLinkMapper.selectByCode(event.code());
@@ -58,12 +60,17 @@ public class ClickStatsService {
             shortLinkMapper.upsertDailyClick(link.getId(), statDate, 1L);
         } catch (RuntimeException ex) {
             // 允许容器重投：删除去重标记，避免 at-least-once 场景丢计数
-            try {
-                redisTemplate.delete(dedupeKey);
-            } catch (Exception ignored) {
-                log.warn("删除点击去重标记失败: eventId={}", event.eventId());
-            }
+            rollbackDedupe(event.eventId());
             throw ex;
+        }
+    }
+
+    /** 处理失败后释放去重标记，使重投的消息能再次计数。 */
+    public void rollbackDedupe(String eventId) {
+        try {
+            redisTemplate.delete(RedisKeys.clickEvent(eventId));
+        } catch (Exception ignored) {
+            log.warn("删除点击去重标记失败: eventId={}", eventId);
         }
     }
 

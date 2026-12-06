@@ -8,6 +8,7 @@ import com.shortlink.auth.dto.RegisterRequest;
 import com.shortlink.auth.security.AuthUser;
 import com.shortlink.auth.service.AuthService;
 import com.shortlink.common.api.ApiResponse;
+import com.shortlink.infra.web.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final ClientIpResolver clientIpResolver;
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
@@ -55,8 +57,7 @@ public class AuthController {
         return ApiResponse.success(null);
     }
 
-    private static String clientIp(HttpServletRequest request) {
-        String remoteAddr = request.getRemoteAddr();
-        return remoteAddr == null ? "unknown" : remoteAddr;
+    private String clientIp(HttpServletRequest request) {
+        return clientIpResolver.resolve(request);
     }
 }

@@ -28,6 +28,14 @@ public class JacksonConfig {
 
     private static final DateTimeFormatter LOCAL_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
 
+    /**
+     * 兼容「无冒号偏移」形状（如 2026-12-04T15:30:00+0800）。
+     * ISO_OFFSET_DATE_TIME 只接受 +08:00，而部分日期组件（如 dayjs 的 ZZ）会输出 +0800，
+     * 不兼容时 Jackson 直接抛 HttpMessageNotReadableException，前端只看到「参数错误」。
+     */
+    private static final DateTimeFormatter COMPACT_OFFSET_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss[.SSS]xx");
+
     @Bean
     public Jackson2ObjectMapperBuilderCustomizer dateTimeCustomizer(
             @Value("${app.time-zone:Asia/Shanghai}") String timeZone) {
@@ -47,6 +55,12 @@ public class JacksonConfig {
                 String text = p.getText().trim();
                 try {
                     return OffsetDateTime.parse(text).atZoneSameInstant(zone).toLocalDateTime();
+                } catch (DateTimeParseException ignored) {
+                    // 兼容无冒号偏移（+0800），见 COMPACT_OFFSET_FORMATTER
+                }
+                try {
+                    return OffsetDateTime.parse(text, COMPACT_OFFSET_FORMATTER)
+                            .atZoneSameInstant(zone).toLocalDateTime();
                 } catch (DateTimeParseException ignored) {
                     // 兼容前端直接提交本地时间（无偏移）的场景
                     return LocalDateTime.parse(text, LOCAL_FORMATTER);

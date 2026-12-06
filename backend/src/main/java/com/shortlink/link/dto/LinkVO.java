@@ -32,7 +32,9 @@ public record LinkVO(
         int renewCount = link.getRenewCount() == null ? 0 : link.getRenewCount();
         LocalDateTime renewWindowOpensAt = renewableTier && link.getExpiresAt() != null
                 ? link.getExpiresAt().minusDays(15) : null;
+        // C-M8'：已删除的短链不可续期（走恢复），避免列表显示 canRenew=true 但接口拒绝
         boolean canRenew = renewableTier
+                && !"DELETED".equals(status)
                 && link.getExpiresAt() != null
                 && !link.getExpiresAt().isAfter(now.plusDays(15))
                 && renewCount < 2;

@@ -35,6 +35,10 @@ public interface ShortLinkMapper extends BaseMapper<ShortLink> {
     @Select("SELECT * FROM short_links WHERE code = #{code}")
     ShortLink selectByCode(@Param("code") String code);
 
+    /** C-M4：续期 / 状态流转前锁行，保证「读 expires_at → 计算 → 写」在同一锁内完成。 */
+    @Select("SELECT * FROM short_links WHERE id = #{id} FOR UPDATE")
+    ShortLink selectByIdForUpdate(@Param("id") long id);
+
     @Delete("DELETE FROM link_click_daily WHERE link_id = #{linkId}")
     int deleteDailyByLinkId(@Param("linkId") long linkId);
 

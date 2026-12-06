@@ -4,6 +4,7 @@ import com.shortlink.auth.dto.AuthResponse;
 import com.shortlink.auth.dto.LoginRequest;
 import com.shortlink.auth.service.AuthService;
 import com.shortlink.common.api.ApiResponse;
+import com.shortlink.infra.web.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -18,10 +19,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminAuthController {
 
     private final AuthService authService;
+    private final ClientIpResolver clientIpResolver;
 
     @PostMapping("/login")
     public ApiResponse<AuthResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
         return ApiResponse.success(authService.loginAdmin(
-                request.email(), request.password(), http.getRemoteAddr(), http.getHeader("User-Agent")));
+                request.email(), request.password(), clientIpResolver.resolve(http), http.getHeader("User-Agent")));
     }
 }
