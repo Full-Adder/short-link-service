@@ -17,7 +17,8 @@ Java 21 / Spring Boot 3.5 + MyBatis-Plus + MySQL 8.4 + Redis + RabbitMQ 的后�
     export JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home
     export APP_ADMIN_EMAIL=admin@short.example.com
     export APP_ADMIN_PASSWORD='AdminPass123!'
-    export APP_JWT_SECRET='dev-only-jwt-secret-change-me-0123456789abcdef'
+    # JWT 密钥必须自行生成（≥32 字节）；仓库内的开发占位值会被启动校验直接拒绝
+    export APP_JWT_SECRET="$(openssl rand -base64 48)"
     cd backend
     mvn -Dmaven.repo.local=../.m2repo package -DskipTests
     java -jar target/short-link-service-0.1.0-SNAPSHOT.jar --spring.profiles.active=dev
@@ -33,7 +34,7 @@ Java 21 / Spring Boot 3.5 + MyBatis-Plus + MySQL 8.4 + Redis + RabbitMQ 的后�
 
 ## 测试与 E2E
 
-    cd backend && mvn test                       # 114 tests，JaCoCo LINE 89.5%，LINE>=80% 门禁
+    cd backend && mvn test                       # 136 tests，JaCoCo LINE 90.0% / BRANCH 70.4%，LINE>=80% 门禁
     cd frontend && npx pnpm -r build             # 双端 Vite 构建
 
     # HTTP 关键路径 + 四条回归链（需后端与管理员账号）
