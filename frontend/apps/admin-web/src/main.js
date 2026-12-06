@@ -7,6 +7,10 @@ import '@shortlink/ui/styles.css'
 import './style.css'
 import App from './App.vue'
 import router from './router'
+import { configureAuthNamespace } from '@shortlink/ui/auth'
+
+// F-H2：管理端令牌使用独立命名空间，不与用户端共用 localStorage key
+configureAuthNamespace('admin')
 
 createApp(App)
   .use(router)

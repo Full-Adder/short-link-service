@@ -1,10 +1,27 @@
-import { request, ApiError } from '@shortlink/ui/api'
-import { getAccessToken, clearTokens } from '@shortlink/ui/auth'
+import { request, ApiError, configureRefresh } from '@shortlink/ui/api'
+import { getAccessToken, getRefreshToken, setTokens, clearTokens } from '@shortlink/ui/auth'
 
 /**
  * 管理端接口封装（API #24–#33）。
- * 统一注入管理端 access token；会话失效（401 / 2001 / 2002 / 2003 / 2005）时清理令牌并回登录页。
+ * 统一注入管理端 access token；access 过期自动用 refresh 续期（F-H1），
+ * 刷新失败 / 2003 / 2005 时清理令牌并回登录页。
  */
+
+// F-H1：管理端刷新走通用 /auth/refresh（管理端令牌允许访问 /api/v1/auth/*）
+configureRefresh({
+  getAccessToken,
+  getRefreshToken,
+  refresh: async () => {
+    const data = await request('/api/v1/auth/refresh', {
+      method: 'POST',
+      body: { refreshToken: getRefreshToken() },
+      skipRefresh: true
+    })
+    setTokens(data.accessToken, data.refreshToken)
+    return data.accessToken
+  },
+  onRefreshFailed: () => redirectToLogin('expired')
+})
 
 const ADMIN_EMAIL_KEY = 'sl.adminEmail'
 

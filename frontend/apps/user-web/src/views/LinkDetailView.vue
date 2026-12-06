@@ -14,6 +14,7 @@ import {
   makePermanent,
   renewLink,
   restoreLink,
+  safeUrl,
   session,
   updateLink
 } from '../api'
@@ -321,7 +322,7 @@ onMounted(load)
           </h2>
           <div class="flex gap-1">
             <button class="btn btn-sm" type="button" @click="copy(link.shortUrl)">复制</button>
-            <a class="btn btn-sm" :href="link.targetUrl" target="_blank" rel="noopener noreferrer">打开目标</a>
+            <a class="btn btn-sm" :href="safeUrl(link.targetUrl)" target="_blank" rel="noopener noreferrer">打开目标</a>
           </div>
         </div>
         <div class="card-body">

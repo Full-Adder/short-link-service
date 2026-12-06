@@ -7,7 +7,8 @@ import {
   getQuota,
   LINK_STATUS,
   listLinks,
-  paginationItems
+  paginationItems,
+  safeUrl
 } from '../api'
 
 const toast = inject('toast', function () {})
@@ -277,7 +278,7 @@ onBeforeUnmount(function () {
               <td>
                 <a
                   class="url"
-                  :href="link.targetUrl"
+                  :href="safeUrl(link.targetUrl)"
                   :title="link.targetUrl"
                   target="_blank"
                   rel="noopener noreferrer"

@@ -13,6 +13,7 @@ import {
   loadMe,
   paymentChannels,
   PROVIDER_LABELS,
+  safeUrl,
   session,
   virtualCallback
 } from '../api'
@@ -459,7 +460,7 @@ onBeforeUnmount(function () {
             <div class="text-sm text-muted">请使用 {{ providerLabel(order.provider) }} 扫码完成支付</div>
             <div v-if="qrCode" class="mono mt-1" style="font-size: 12px; word-break: break-all;">{{ qrCode }}</div>
             <div v-if="payUrl" class="mt-2">
-              <a class="btn" :href="payUrl" target="_blank" rel="noopener noreferrer">打开支付页</a>
+              <a class="btn" :href="safeUrl(payUrl)" target="_blank" rel="noopener noreferrer">打开支付页</a>
             </div>
           </div>
 

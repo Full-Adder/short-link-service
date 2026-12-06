@@ -1,15 +1,36 @@
 /**
  * 用户端 API 封装（T14）。
  * - 所有请求统一经 @shortlink/ui 的 request，accessToken 从 localStorage 读取
- * - 2001 / 2002（登录失效）时清空令牌并通知路由跳转登录页
+ * - access 过期时由 @shortlink/ui 自动用 refresh token 续期并重放（F-H1）；refresh 也失败才清空令牌跳登录
+ * - 2001 / 2002（刷新失败）/ 2003（封禁）时清空令牌并通知路由跳转登录页
  * - 页面通过 errorMessage / fieldErrors 提取可直接展示的提示
  * - 同文件提供少量展示格式化与枚举常量，避免各页面重复实现
  */
 import { reactive } from 'vue'
-import { ApiError, request } from '@shortlink/ui/api'
+import { ApiError, configureRefresh, request } from '@shortlink/ui/api'
 import { clearTokens, getAccessToken, getRefreshToken, setTokens } from '@shortlink/ui/auth'
 
 export { ApiError }
+
+// F-H1：把刷新能力注入统一请求层。刷新接口本身不带过期令牌、不再递归刷新。
+configureRefresh({
+  getAccessToken,
+  getRefreshToken,
+  refresh: async () => {
+    const data = await request('/api/v1/auth/refresh', {
+      method: 'POST',
+      body: { refreshToken: getRefreshToken() },
+      skipRefresh: true
+    })
+    setTokens(data.accessToken, data.refreshToken)
+    return data.accessToken
+  },
+  onRefreshFailed: () => {
+    clearTokens()
+    session.user = null
+    if (authExpiredHandler) authExpiredHandler()
+  }
+})
 
 /** 当前登录用户（GET /users/me 完整对象，含 vip / pool）；登录后、刷新页面时加载 */
 export const session = reactive({ user: null })
@@ -25,7 +46,8 @@ async function api(path, options = {}) {
   try {
     return await request(path, { ...options, token: getAccessToken() })
   } catch (error) {
-    if (error instanceof ApiError && (error.code === 2001 || error.code === 2002)) {
+    // F-M3：2003（封禁）也要清令牌，否则被封禁用户卡在错误页无法回登录
+    if (error instanceof ApiError && (error.code === 2001 || error.code === 2002 || error.code === 2003)) {
       clearTokens()
       session.user = null
       if (authExpiredHandler) authExpiredHandler()
@@ -198,6 +220,15 @@ export function formatPrice(value) {
   const amount = Number(value)
   if (!Number.isFinite(amount)) return '0'
   return amount.toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1')
+}
+
+/**
+ * F-M5：只允许 http(s) 地址进入 href / window.open，杜绝 javascript: / data: 等协议注入。
+ * 后端 4002 是唯一的服务端防线，前端渲染时再做一次白名单兜底。
+ */
+export function safeUrl(value) {
+  if (!value || typeof value !== 'string') return '#'
+  return /^https?:\/\//i.test(value.trim()) ? value.trim() : '#'
 }
 
 /** 距到期天数（向上取整），失败返回 null */

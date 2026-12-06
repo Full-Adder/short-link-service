@@ -5,6 +5,11 @@ import './style.css'
 import App from './App.vue'
 import router from './router'
 import { setAuthExpiredHandler, session } from './api'
+import { configureAuthNamespace, migrateLegacyTokens } from '@shortlink/ui/auth'
+
+// F-H2：用户端与管理端分离令牌命名空间；首次升级把旧共用 key 迁移过来避免全员登出
+configureAuthNamespace('user')
+migrateLegacyTokens(true)
 
 const THEME_KEY = 'sl-theme'
 

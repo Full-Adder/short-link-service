@@ -481,7 +481,7 @@ watch(
               type="datetime"
               placeholder="选择新的到期时间"
               format="YYYY-MM-DD HH:mm"
-              value-format="YYYY-MM-DDTHH:mm:ss"
+              value-format="YYYY-MM-DDTHH:mm:ssZ"
               :disabled-date="disabledVipDate"
               style="width: 100%"
             />
