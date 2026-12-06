@@ -20,7 +20,7 @@ Java 21 / Spring Boot 3.5 + MyBatis-Plus + MySQL 8.4 + Redis + RabbitMQ 的后�
     # JWT 密钥必须自行生成（≥32 字节）；仓库内的开发占位值会被启动校验直接拒绝
     export APP_JWT_SECRET="$(openssl rand -base64 48)"
     cd backend
-    mvn -Dmaven.repo.local=../.m2repo package -DskipTests
+    mvn package -DskipTests
     java -jar target/short-link-service-0.1.0-SNAPSHOT.jar --spring.profiles.active=dev
 
 前端：

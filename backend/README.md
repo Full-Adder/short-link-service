@@ -20,7 +20,7 @@ mvn package       # 产出 target/short-link-service-0.1.0-SNAPSHOT.jar
 
 - 测试 profile：`src/test/resources/application-test.yml`，库 `shortlink_test`、Redis db 15。
 - 覆盖率门槛：`jacoco:check` 随 `mvn test` 执行（LINE ≥ 80%）。
-- 沙箱环境（`~/.m2` 不可写）追加 `-Dmaven.repo.local=<仓库根>/.m2repo`。
+- 使用标准 Maven 本地仓库 `~/.m2/repository`，无需额外参数；若运行环境不可写该目录，可临时追加 `-Dmaven.repo.local=<任意可写目录>`。
 
 ## 运行
 
