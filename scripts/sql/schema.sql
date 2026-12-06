@@ -104,6 +104,7 @@ CREATE TABLE IF NOT EXISTS `orders` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_orders_order_no` (`order_no`),
   KEY `idx_orders_user_created` (`user_id`, `created_at`),
+  KEY `idx_orders_user_status_created` (`user_id`, `status`, `created_at`),
   KEY `idx_orders_status_expire` (`status`, `pay_expire_at`),
   CONSTRAINT `ck_orders_status` CHECK (`status` IN ('PENDING','PAID','TIMEOUT','CLOSED')),
   CONSTRAINT `ck_orders_provider` CHECK (`provider` IN ('VIRTUAL','ALIPAY','WECHAT')),
